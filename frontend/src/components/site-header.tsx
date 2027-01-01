@@ -7,6 +7,12 @@ const linkStyle =
 const loginStyle =
   "rounded-[10px] border border-line bg-white px-1.5 py-2 leading-[27px] font-bold whitespace-nowrap hover:bg-surface sm:px-3.5";
 
+const menus = [
+  { to: "/mock", name: "모의 재판" },
+  { to: "/concerns", name: "고민 목록" }, // 고민 상세에서도 켜집니다.
+  { to: "/my", name: "내 활동" },
+];
+
 // 모든 화면 위에 있는 상단 바입니다.
 export function SiteHeader() {
   const { pathname, search } = useLocation();
@@ -32,15 +38,22 @@ export function SiteHeader() {
         </Link>
 
         <nav className="-mx-1.5 flex items-center gap-1 text-sm sm:mx-0 sm:gap-2 sm:text-base">
-          <Link to="/mock" className={linkStyle}>
-            모의 재판
-          </Link>
-          <Link to="/concerns" className={linkStyle}>
-            고민 목록
-          </Link>
-          <Link to="/my" className={linkStyle}>
-            내 활동
-          </Link>
+          {menus.map(({ to, name }) => {
+            // 고민 접수(/concerns/new)에는 따로 버튼이 있습니다.
+            const isCurrent =
+              pathname !== "/concerns/new" &&
+              (pathname === to || pathname.startsWith(`${to}/`));
+            return (
+              <Link
+                key={to}
+                to={to}
+                aria-current={isCurrent ? "page" : undefined}
+                className={`${linkStyle} ${isCurrent ? "text-side-a" : ""}`}
+              >
+                {name}
+              </Link>
+            );
+          })}
           <Link
             to="/concerns/new"
             className="rounded-[10px] bg-ink px-2 py-2 leading-[27px] font-bold whitespace-nowrap text-white hover:bg-ink/85 sm:px-3.5"
