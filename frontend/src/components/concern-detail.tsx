@@ -42,7 +42,7 @@ export function ConcernDetail({ id }: { id: number }) {
       <div className="grid gap-x-9 gap-y-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <article className="flex min-w-0 flex-col gap-4">
           <Link
-            to="/concerns"
+            to={status === "open" ? "/concerns" : "/concerns?tab=ended"}
             className="self-start leading-[27px] font-medium text-ink-soft hover:text-ink"
           >
             ← 고민 목록
