@@ -1,4 +1,5 @@
 import { ButtonLink } from "@/components/button";
+import { PageStatus } from "@/components/page-status";
 import { RankingRow } from "@/components/ranking-row";
 import { TodayConcern } from "@/components/today-concern";
 import { useStore } from "@/lib/store";
@@ -7,6 +8,7 @@ import { getStatus, sortByVotes } from "@/lib/trial";
 // 홈 화면 (주소: /)
 export function HomePage() {
   const store = useStore();
+  if (store.status !== "ready") return <PageStatus status={store.status} />;
 
   const { now } = store;
   const top10 = sortByVotes(

@@ -37,7 +37,7 @@ export function SiteHeader() {
           >
             고민 접수
           </Link>
-          {store.isLoggedIn ? (
+          {store.status === "ready" && store.isLoggedIn ? (
             <button
               type="button"
               className={loginStyle}
@@ -49,7 +49,11 @@ export function SiteHeader() {
               로그아웃
             </button>
           ) : (
-            <Link to="/login" className={loginStyle}>
+            <Link
+              to="/login"
+              // 로그인했는지 알기 전에는 자리만 잡아 둡니다.
+              className={`${loginStyle} ${store.status === "loading" ? "invisible" : ""}`}
+            >
               로그인
             </Link>
           )}

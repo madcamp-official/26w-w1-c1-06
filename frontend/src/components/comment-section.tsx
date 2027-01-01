@@ -122,12 +122,19 @@ function LockedComments({ concern }: { concern: Concern }) {
 
 function CommentForm({ concernId }: { concernId: number }) {
   const [text, setText] = useState("");
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (text.trim() === "") return;
-    addComment(concernId, text.trim());
-    setText("");
+    if (text.trim() === "" || status === "saving") return;
+    setStatus("saving");
+    try {
+      await addComment(concernId, text.trim());
+      setText("");
+      setStatus("idle");
+    } catch {
+      setStatus("failed");
+    }
   }
 
   return (
@@ -139,9 +146,18 @@ function CommentForm({ concernId }: { concernId: number }) {
         onChange={setText}
         placeholder="한마디 보태기"
         maxLength={300}
+        error={
+          status === "failed"
+            ? "댓글을 남기지 못했어요. 다시 시도해 주세요."
+            : ""
+        }
       />
-      <Button type="submit" className="my-[18px] w-[140px]">
-        댓글 남기기
+      <Button
+        type="submit"
+        disabled={status === "saving"}
+        className="my-[18px] w-[140px]"
+      >
+        {status === "saving" ? "남기는 중" : "댓글 남기기"}
       </Button>
     </form>
   );

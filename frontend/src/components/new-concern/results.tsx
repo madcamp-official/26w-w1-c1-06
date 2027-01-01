@@ -9,10 +9,12 @@ export function AskAgain({
   question,
   onAnswer,
   isChecking,
+  error,
 }: {
   question: string;
   onAnswer: (answer: string) => void;
   isChecking: boolean;
+  error: string;
 }) {
   const [answer, setAnswer] = useState("");
 
@@ -38,6 +40,7 @@ export function AskAgain({
             onChange={setAnswer}
             placeholder="여기에 답해 주세요"
             maxLength={500}
+            error={error}
           />
           <Button type="submit" disabled={isChecking || answer.trim() === ""}>
             {isChecking ? "확인하는 중" : "답 보내기"}

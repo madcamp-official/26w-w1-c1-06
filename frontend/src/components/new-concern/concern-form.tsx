@@ -1,17 +1,11 @@
 import { useState } from "react";
-import { categories, categoryLabels, type Category } from "@/lib/concerns";
+import { categories, categoryLabels } from "@/lib/concerns";
+import type { ConcernDraft } from "@/lib/draft";
 import { Button } from "../button";
+import { ConfirmDialog } from "../confirm-dialog";
 import { ErrorText, Field } from "../field";
 import { PageTitle } from "../page-main";
 import { Pills } from "../pills";
-
-export type ConcernDraft = {
-  category: Category | null;
-  title: string;
-  body: string;
-  optionA: string;
-  optionB: string;
-};
 
 const categoryOptions = categories.map((value) => ({
   value,
@@ -22,14 +16,21 @@ export function ConcernForm({
   draft,
   onChange,
   onSubmit,
+  onClear,
+  isRestored,
   isChecking,
+  error,
 }: {
   draft: ConcernDraft;
   onChange: (draft: ConcernDraft) => void;
   onSubmit: () => void;
+  onClear: () => void;
+  isRestored: boolean; // 저장해 둔 내용을 불러왔는지
   isChecking: boolean;
+  error: string;
 }) {
   const [showErrors, setShowErrors] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
 
   const errors = {
     category: draft.category ? "" : "카테고리를 골라 주세요.",
@@ -50,6 +51,33 @@ export function ConcernForm({
     <div className="grid items-start gap-9 lg:grid-cols-[minmax(0,1fr)_320px]">
       <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-5">
         <PageTitle>고민 접수</PageTitle>
+
+        {isRestored && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-3.5 leading-[27px]">
+            <p>쓰던 내용을 불러왔어요.</p>
+            <button
+              type="button"
+              className="font-bold underline underline-offset-4"
+              onClick={() => setIsClearing(true)}
+            >
+              지우고 새로 쓰기
+            </button>
+          </div>
+        )}
+        {isClearing && (
+          <ConfirmDialog
+            title="쓰던 내용을 지울까요?"
+            description="지우면 되돌릴 수 없어요."
+            cancelText="계속 쓰기"
+            confirmText="지우기"
+            onCancel={() => setIsClearing(false)}
+            onConfirm={() => {
+              onClear();
+              setShowErrors(false);
+              setIsClearing(false);
+            }}
+          />
+        )}
 
         <div className="flex flex-col gap-[7px]">
           <p className="text-[15px] leading-6 font-bold">카테고리</p>
@@ -105,6 +133,7 @@ export function ConcernForm({
           </div>
         </div>
 
+        {error && <ErrorText>{error}</ErrorText>}
         <Button type="submit" disabled={isChecking} className="w-[180px]">
           {isChecking ? "확인하는 중" : "고민 접수하기"}
         </Button>

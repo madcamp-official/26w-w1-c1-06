@@ -1,11 +1,10 @@
 import { useState } from "react";
 import type { Category } from "@/lib/concerns";
+import type { DraftOption } from "@/lib/draft";
 import { Button } from "../button";
 import { CategoryChip, Chip } from "../chip";
-import { Field } from "../field";
+import { ErrorText, Field } from "../field";
 import { PageTitle } from "../page-main";
-
-export type DraftOption = { text: string; isFromAi: boolean };
 
 // 누가 선택지를 썼는지에 따라 제목과 설명이 달라집니다.
 function getHeading(a: DraftOption, b: DraftOption) {
@@ -32,23 +31,27 @@ function getHeading(a: DraftOption, b: DraftOption) {
 export function ConfirmOptions({
   category,
   title,
-  initialA,
-  initialB,
+  a,
+  b,
+  onChange,
   onBack,
   onOpen,
+  isOpening,
+  error,
 }: {
   category: Category;
   title: string;
-  initialA: DraftOption;
-  initialB: DraftOption;
-  onBack: (a: DraftOption, b: DraftOption) => void;
-  onOpen: (a: DraftOption, b: DraftOption) => void;
+  a: DraftOption;
+  b: DraftOption;
+  onChange: (a: DraftOption, b: DraftOption) => void;
+  onBack: () => void;
+  onOpen: () => void;
+  isOpening: boolean;
+  error: string;
 }) {
-  const [a, setA] = useState(initialA);
-  const [b, setB] = useState(initialB);
   const [editing, setEditing] = useState<"A" | "B" | null>(null);
   // 수정해도 제목은 처음 그대로 둡니다.
-  const heading = getHeading(initialA, initialB);
+  const [heading] = useState(() => getHeading(a, b));
 
   return (
     <>
@@ -67,7 +70,7 @@ export function ConfirmOptions({
           isEditing={editing === "A"}
           onEdit={() => setEditing("A")}
           onSave={(option) => {
-            setA(option);
+            onChange(option, b);
             setEditing(null);
           }}
         />
@@ -77,24 +80,26 @@ export function ConfirmOptions({
           isEditing={editing === "B"}
           onEdit={() => setEditing("B")}
           onSave={(option) => {
-            setB(option);
+            onChange(a, option);
             setEditing(null);
           }}
         />
       </div>
 
+      {error && <ErrorText>{error}</ErrorText>}
       <div className="flex gap-2.5">
         <Button
           className="w-[180px]"
-          disabled={editing !== null}
-          onClick={() => onOpen(a, b)}
+          disabled={editing !== null || isOpening}
+          onClick={onOpen}
         >
-          재판 열기
+          {isOpening ? "여는 중" : "재판 열기"}
         </Button>
         <Button
           variant="light"
           className="w-[120px]"
-          onClick={() => onBack(a, b)}
+          disabled={isOpening}
+          onClick={onBack}
         >
           이전
         </Button>
