@@ -1,17 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import {
-  ConcernForm,
-  type ConcernDraft,
-} from "@/components/new-concern/concern-form";
-import {
-  ConfirmOptions,
-  type DraftOption,
-} from "@/components/new-concern/confirm-options";
+import { ConcernForm } from "@/components/new-concern/concern-form";
+import { ConfirmOptions } from "@/components/new-concern/confirm-options";
 import { AskAgain, Blocked, Rejected } from "@/components/new-concern/results";
 import { LoginBox } from "@/components/login-box";
 import { PageMain } from "@/components/page-main";
 import { PageStatus } from "@/components/page-status";
+import {
+  clearDraft,
+  emptyDraft,
+  isEmptyDraft,
+  loadDraft,
+  saveDraft,
+  type DraftOption,
+} from "@/lib/draft";
 import { reviewConcern, type Review } from "@/lib/mock-ai";
 import { createConcern, useStore } from "@/lib/store";
 
@@ -23,23 +25,27 @@ type Step =
   | { name: "rejected" }
   | { name: "blocked" };
 
-const emptyDraft: ConcernDraft = {
-  category: null,
-  title: "",
-  body: "",
-  optionA: "",
-  optionB: "",
-};
+type Options = { a: DraftOption; b: DraftOption };
 
 // 고민 접수 화면 (주소: /concerns/new)
 export function NewConcernPage() {
   const navigate = useNavigate();
   const store = useStore();
-  const [draft, setDraft] = useState(emptyDraft);
-  const [step, setStep] = useState<Step>({ name: "form" });
+  const [saved] = useState(loadDraft);
+  const [draft, setDraft] = useState(saved.draft);
+  const [step, setStep] = useState<Step>(
+    saved.options ? { name: "confirm", ...saved.options } : { name: "form" },
+  );
+  const [isRestored, setIsRestored] = useState(!isEmptyDraft(saved.draft));
   const [isChecking, setIsChecking] = useState(false);
   const [isOpening, setIsOpening] = useState(false);
   const [error, setError] = useState("");
+
+  // 내용이 바뀔 때마다 저장합니다. 선택지 확인 단계가 아니면 양식부터 다시 시작합니다.
+  useEffect(() => {
+    const options = step.name === "confirm" ? { a: step.a, b: step.b } : null;
+    saveDraft({ draft, options });
+  }, [draft, step]);
 
   if (store.status !== "ready") return <PageStatus status={store.status} />;
   if (!store.isLoggedIn) return <LoginBox next="/concerns/new" />;
@@ -47,6 +53,7 @@ export function NewConcernPage() {
   function goTo(next: Step) {
     setStep(next);
     setError("");
+    setIsRestored(false);
     window.scrollTo(0, 0);
   }
 
@@ -84,7 +91,7 @@ export function NewConcernPage() {
     }
   }
 
-  function goBack(a: DraftOption, b: DraftOption) {
+  function goBack({ a, b }: Options) {
     // 직접 쓴 선택지만 양식에 남깁니다.
     setDraft({
       ...draft,
@@ -94,7 +101,7 @@ export function NewConcernPage() {
     goTo({ name: "form" });
   }
 
-  async function openTrial(a: DraftOption, b: DraftOption) {
+  async function openTrial({ a, b }: Options) {
     if (!draft.category) return;
     setIsOpening(true);
     setError("");
@@ -106,6 +113,7 @@ export function NewConcernPage() {
         optionA: a.text,
         optionB: b.text,
       });
+      clearDraft();
       navigate(`/concerns/${id}`);
     } catch {
       setError("재판을 열지 못했어요. 다시 시도해 주세요.");
@@ -120,6 +128,11 @@ export function NewConcernPage() {
           draft={draft}
           onChange={setDraft}
           onSubmit={() => review()}
+          onClear={() => {
+            setDraft(emptyDraft);
+            setIsRestored(false);
+          }}
+          isRestored={isRestored}
           isChecking={isChecking}
           error={error}
         />
@@ -128,10 +141,11 @@ export function NewConcernPage() {
         <ConfirmOptions
           category={draft.category}
           title={draft.title}
-          initialA={step.a}
-          initialB={step.b}
-          onBack={goBack}
-          onOpen={openTrial}
+          a={step.a}
+          b={step.b}
+          onChange={(a, b) => setStep({ name: "confirm", a, b })}
+          onBack={() => goBack(step)}
+          onOpen={() => openTrial(step)}
           isOpening={isOpening}
           error={error}
         />

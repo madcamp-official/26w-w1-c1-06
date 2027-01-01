@@ -13,6 +13,7 @@ import {
   type Concern,
   type Side,
 } from "./concerns";
+import { clearDraft } from "./draft";
 import { mockRequest } from "./mock-request";
 import { DAY, extendIfEmpty } from "./trial";
 
@@ -55,7 +56,9 @@ export function login() {
   update((current) => ({ ...current, isLoggedIn: true }));
 }
 
+// 같은 컴퓨터를 쓰는 다른 사람이 볼 수 없게, 쓰던 고민도 지웁니다.
 export function logout() {
+  clearDraft();
   update((current) => ({ ...current, isLoggedIn: false }));
 }
 

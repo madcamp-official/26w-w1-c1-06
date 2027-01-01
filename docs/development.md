@@ -59,6 +59,8 @@ backend/
 
 **피그마 색상 쓰기**: `index.css`에 있는 이름을 클래스로 씁니다. 예: `bg-side-a`, `text-stamp`
 
+**불러오는 중, 실패 화면 보기** (가짜 데이터를 쓰는 동안만): 주소 끝에 `?mock=slow`나 `?mock=fail`을 붙입니다. 예: `/concerns?mock=fail`
+
 **API 추가하기** (`backend`에서):
 
 ```bash
