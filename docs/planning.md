@@ -100,6 +100,7 @@ Docker로는 PostgreSQL만 켜고, 프론트엔드와 백엔드는 각자 터미
 | `backend/.env` | `PORT` | `4000` | `4000` |
 | | `DATABASE_URL` | `localhost:5432`의 DB | `db:5432`의 DB |
 | | `FRONTEND_URL` | `http://localhost:3000` | 터널 주소 |
+| | `JWT_SECRET` | 아무 값 | 긴 무작위 값 (로그인 쿠키에 서명하는 비밀 값) |
 | | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth 키 | 같음 |
 | | `GOOGLE_CALLBACK_URL` | `http://localhost:4000/api/auth/google/callback` | 터널 주소 + `/api/auth/google/callback` |
 | | `GEMINI_API_KEY`, `GEMINI_MODEL` | [ai-spec.md](ai-spec.md) 1장 | 같음 |

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
 import { HealthModule } from './health/health.module.js';
 
@@ -9,6 +10,7 @@ import { HealthModule } from './health/health.module.js';
     ConfigModule.forRoot({ isGlobal: true }), // .env 파일을 읽습니다.
     DbModule,
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}

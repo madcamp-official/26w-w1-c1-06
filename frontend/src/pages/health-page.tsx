@@ -11,7 +11,7 @@ export function HealthPage() {
   );
 
   useEffect(() => {
-    apiGet<Health>("/health").then(
+    apiGet<Health>("/api/health").then(
       () => setStatus("ok"),
       () => setStatus("failed"),
     );
