@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>익명 고민 재판소</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{
+  --ink:#15171C;--sub:#4A4F5A;--line:#E1E3E8;--edge:#9A9EA8;--soft:#F4F5F7;
+  --a:#2456E6;--a2:#DCE6FF;--a3:#1B45C2;
+  --b:#F0651A;--b2:#FFE4D1;--b3:#9A3B04;
+  --n:#7C8290;--n2:#E9EAEE;--red:#D8322A;
+}
+*{box-sizing:border-box;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+body{margin:0;color-scheme:light;background:#fff;color:var(--ink);font:16px/1.7 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol{margin:0;padding:0}ol{list-style:none}
+h1{font-weight:700;font-size:clamp(29px,3.2vw,40px);line-height:1.32;letter-spacing:-.03em}
+h2{font-weight:700;font-size:24px;line-height:1.4;letter-spacing:-.02em}
+h3{font-weight:700;font-size:19px;line-height:1.45;letter-spacing:-.01em}
+a{color:inherit;text-decoration:none}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+.muted{color:var(--sub)}.sm{font-size:15px}.red{color:var(--red)}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+
+/* 컴포넌트 */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;min-width:120px;padding:0 26px;border-radius:13px;background:var(--ink);color:#fff;font-weight:700}
+.btn:hover{background:#2D2F37}.btn.w{width:100%}
+.btn.g{background:#fff;color:var(--ink);border:1px solid var(--edge)}.btn.g:hover{background:var(--soft)}
+.btn[aria-disabled=true]{background:#E1E2E6;color:var(--sub);cursor:default}
+.chip{display:inline-block;flex:none;font-weight:700;font-size:14px;line-height:1.5;padding:4px 13px;border-radius:16px;white-space:nowrap}
+.chip.k{background:var(--ink);color:#fff}.chip.w{background:#fff}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills button{min-height:45px;padding:0 17px;border:1px solid var(--line);border-radius:23px;font-weight:500;background:#fff}
+.pills button:hover{background:var(--soft)}
+.pills button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+input[type=text],textarea{display:block;width:100%;border:1px solid var(--edge);border-radius:13px;padding:12px 14px;background:#fff;resize:vertical}
+::placeholder{color:var(--sub);opacity:1}
+label,.lab{display:block;margin:20px 0 7px;font-weight:700;font-size:15px}
+.err{color:#A8321F;font-weight:700;font-size:15px;margin-top:10px}
+.stamp{display:inline-block;flex:none;transform:rotate(-8deg);border:4px solid var(--red);border-radius:6px;color:var(--red);font:800 26px/1 'Nanum Myeongjo','Batang',serif;padding:15px 18px;white-space:nowrap;animation:st .28s cubic-bezier(.2,.9,.3,1)}
+@keyframes st{from{transform:rotate(-8deg) scale(1.8);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* 상단 바 */
+header{background:#fff;border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;min-height:72px}
+.logo{display:flex;align-items:center;gap:13px;min-height:56px;font-weight:700;font-size:19px;white-space:nowrap}
+.logo span{width:35px;height:35px;background:var(--red);color:#fff;border-radius:7px;transform:rotate(-6deg);font:800 22px/35px 'Nanum Myeongjo','Batang',serif;text-align:center}
+nav{display:flex;align-items:center;gap:7px;font-weight:500}
+nav a,nav button{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;white-space:nowrap}
+nav a:hover,nav button:hover{background:var(--soft)}nav a[aria-current]{font-weight:700}
+nav .cta{background:var(--ink);color:#fff;font-weight:700}nav .cta:hover{background:#2D2F37}
+nav .who{border:1px solid var(--line);font-weight:700}
+@media(max-width:700px){header .wrap{padding-bottom:10px}nav{width:100%;justify-content:space-between;gap:2px;font-size:15px}nav a,nav button{padding:0 10px}}
+@media(max-width:440px){header .wrap{padding-left:16px;padding-right:16px}nav{font-size:14px;gap:0}nav a,nav button{padding:0 6px}}
+@media(max-width:350px){nav{font-size:13px}nav a,nav button{padding:0 3px}}
+
+main{min-height:72vh;padding-bottom:64px}main:focus{outline:0}
+.page{padding-top:46px}
+
+/* 홈 */
+.hot{background:linear-gradient(90deg,var(--a2) 50%,var(--b2) 50%)}
+.hot .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px) minmax(0,1fr);align-items:end;gap:20px}
+.hot .box{background:#fff;border-radius:20px;box-shadow:0 14px 36px rgba(23,24,28,.09);padding:24px 28px 26px;margin:36px 0}
+.hot h1{font-size:clamp(25px,2.7vw,32px);margin:12px 0 14px}
+.hot .end{margin-top:14px;padding-top:15px;border-top:1px solid var(--line)}
+.hot .end b{display:block;font-size:19px;line-height:1.45}
+.hot figure{margin:0;text-align:center}
+.hot figure small{display:block;font-size:15px;font-weight:700}.hot figcaption{font-weight:700;font-size:19px;line-height:1.9}
+.hot figure svg{display:block;width:100%;max-width:250px;margin:8px auto 0}
+@media(max-width:960px){.hot .wrap{grid-template-columns:1fr 1fr;gap:0 16px}.hot .box{grid-column:1/-1;grid-row:1;margin:24px 0 20px;padding:22px 20px}.hot figure svg{max-width:180px}}
+.rank a{display:flex;align-items:center;gap:14px;min-height:78px;padding:10px 8px 10px 0;border-bottom:1px solid var(--line)}
+.rank a:hover{background:var(--soft)}
+.rank .no{flex:none;width:50px;font-size:25px;font-weight:700;text-align:center}.rank li:nth-child(-n+3) .no{color:var(--red)}
+.rank .tt{flex:1;font-weight:700;line-height:1.5}.rank .tt small{display:block;font-weight:400;font-size:14px;color:var(--sub)}
+.rank .ct{flex:none;width:112px;text-align:right;font-weight:700}
+@media(max-width:600px){.rank .chip{display:none}.rank a{gap:8px}.rank .no{width:36px}.rank .ct{width:auto}}
+.mid{text-align:center;margin-top:26px}
+
+/* 카드 목록 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:19px}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;padding:20px 22px;min-height:190px}
+.card:hover{border-color:var(--ink)}.card .chip{align-self:flex-start}
+.card h3{margin:11px 0 16px;font-size:18px}.card .row{margin-top:auto;font-weight:700;font-size:15px}
+.card.big{min-height:216px}.card .hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:33px}.card .hd>span:last-child{display:flex;align-items:center;gap:10px}
+.card .foot{margin-top:auto}.card .foot .bar{margin:9px 0 8px}
+.tag{font-size:14px;font-weight:700;line-height:1.6;color:var(--red);border:2px solid var(--red);border-radius:5px;padding:1px 8px;transform:rotate(-4deg);white-space:nowrap}
+.seg{display:inline-flex;background:var(--n2);border-radius:13px;padding:4px}
+.seg button{min-height:40px;padding:0 15px;border-radius:10px;font-weight:500;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:0 1px 4px rgba(23,24,28,.16)}
+.empty{background:var(--soft);border-radius:16px;padding:44px 20px;text-align:center;color:var(--sub)}
+
+/* 상세 */
+.back{display:inline-flex;align-items:center;min-height:44px;margin-top:-10px;color:var(--sub);font-weight:500}.back:hover{color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start}
+.side{border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(23,24,28,.09);padding:24px 22px;position:sticky;top:24px}
+@media(max-width:960px){.two{grid-template-columns:minmax(0,1fr);gap:28px}.side{position:static}}
+.sec{margin-top:30px}
+.judges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:18px;margin-top:14px}
+.judge{border:2px solid var(--a2);border-radius:20px;overflow:hidden}.judge.b{border-color:var(--b2)}
+.judge .top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;background:var(--a2);height:136px;padding:0 20px}
+.judge.b .top{background:var(--b2);flex-direction:row-reverse;text-align:right}
+.judge svg{width:150px;flex:0 1 150px;display:block}
+.judge .nm{padding-bottom:16px;flex:none;font-weight:700;font-size:19px;line-height:1.45}
+.judge .nm small{display:block;font-size:15px}
+.a3{color:var(--a3)}.b3{color:var(--b3)}
+.judge .txt{padding:20px 22px 22px}.judge .txt p{margin-top:6px}
+.lock{margin-top:17px;background:var(--soft);border-radius:16px;padding:30px 20px;text-align:center;color:var(--sub)}.lock b{color:var(--ink)}
+.opts{display:flex;flex-direction:column;gap:9px;margin:10px 0 12px}
+.opts button{min-height:59px;border:2px solid var(--line);border-radius:14px;text-align:left;padding:10px 16px;font-weight:700;line-height:1.45;background:#fff}
+.opts button:hover{border-color:var(--edge)}
+.opts button[aria-pressed=true]{border-color:var(--ink);background:var(--n2)}
+.opts .a[aria-pressed=true]{border-color:var(--a);background:var(--a2)}.opts .b[aria-pressed=true]{border-color:var(--b);background:var(--b2)}
+.nums{display:flex;justify-content:space-between;font-weight:700;font-size:19px;margin-top:8px}
+.bar{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden;background:var(--n2);margin:3px 0 7px}.bar i{display:block}
+.leg{display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:700}
+.mine{border-radius:14px;padding:13px 16px;margin-top:14px;font-size:14px;background:var(--n2)}.mine b{display:block;font-size:16px}
+.final{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px 24px;border:2px solid var(--red);border-radius:20px;padding:22px 26px 24px 24px;margin-top:18px}
+.final>div:first-child{flex:1 1 300px}
+.say{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;padding:20px 0 18px;border-bottom:1px solid var(--line)}.say .chip{align-self:start;justify-self:start}.say>div{grid-column:2}.say b{font-size:15px}
+
+/* 접수 */
+.info{background:var(--soft);border-radius:16px;padding:22px;font-size:15px}.info p{margin-top:12px}
+.ab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:20px}
+.abx{border-radius:16px;padding:18px;background:var(--a2)}.abx.b{background:var(--b2)}.abx label{margin-top:0}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:20px}
+.pick>div{display:flex;flex-direction:column;border-radius:20px;padding:21px 24px;min-height:184px;background:var(--a2)}.pick>div.b{background:var(--b2)}
+.pick h2{margin:12px 0}.pick .btn{align-self:flex-end;margin-top:auto}.pick input{margin:12px 0}
+.sum{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:16px;padding:15px 20px;margin-top:20px;font-weight:700}
+.demo{border:1px dashed var(--edge);border-radius:16px;padding:18px 20px;margin-top:16px;font-size:14px;color:var(--sub)}.demo b{color:var(--ink);font-size:15px}.demo .pills{margin-top:10px}.demo button{min-height:44px;padding:0 14px;color:var(--ink)}
+.msg{max-width:420px;margin:30px auto 0;border:1px solid var(--line);border-radius:20px;padding:23px 24px 24px}
+.msg h3{margin:14px 0 10px}.msg .btn,.msg textarea{margin-top:13px}
+.login{max-width:440px;margin:110px auto 0;border:1px solid var(--line);border-radius:20px;box-shadow:0 14px 36px rgba(23,24,28,.09);padding:27px 28px 28px}
+.login p{margin:12px 0 14px}.login .btn+.btn{margin-top:14px}
+@media(max-width:600px){.login{margin-top:40px}}
+
+/* 모의 재판 */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:24px 0 28px}
+.steps button{min-height:52px;border-top:5px solid var(--line);text-align:left;font-size:15px;font-weight:500;color:var(--sub);line-height:1.35;padding-top:6px}
+.steps button.on{border-color:var(--ink);color:var(--ink)}.steps button[aria-current]{font-weight:700;border-color:var(--red)}
+@media(max-width:640px){.steps button{font-size:0;min-height:44px}.steps button[aria-current]{font-size:13px}}
+.mock{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px;align-items:start}
+@media(max-width:860px){.mock{grid-template-columns:minmax(0,1fr);gap:24px}}
+.stage{border:1px solid var(--line);border-radius:20px;padding:24px;min-height:360px}.stage .judges{margin-top:0}
+@media(max-width:600px){.stage{padding:20px 18px;min-height:0}}
+
+footer{border-top:1px solid var(--line);padding:14px 0 30px;font-size:14px;color:var(--sub)}
+footer button{min-height:44px;text-decoration:underline;text-underline-offset:3px;margin-left:16px}
+@media(max-width:600px){footer button{margin:0 16px 0 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#home"><span aria-hidden="true">판</span>익명 고민 재판소</a>
+  <nav id="nav" aria-label="주요 메뉴"></nav>
+</div></header>
+<main id="app" tabindex="-1"></main>
+<footer><div class="wrap row"><span>화면 확인용 시안이에요. 사연과 투표수는 예시이고, 로그인과 AI는 흉내만 내요.</span><span id="demo"></span></div></footer>
+
+<script>
+{
+/* ---------- 데이터 ---------- */
+const CATS = ['연애','친구','일(팀플)','가족'];
+const CC = {'연애':['#FFDDE8','#8E1644'],'친구':['#D3F0F3','#0F515C'],'일(팀플)':['#DDF3DD','#1C5A28'],'가족':['#FFEDB8','#634500']};
+const ME = '익명의 다람쥐';
+// 카테고리마다 [A 재판관, B 재판관]. say는 직접 올린 고민에 쓰는 예시 판결문
+const J = {
+ '연애':[{n:'나솔직',r:'솔직함이 먼저',hair:1,c:'#3A2A22',say:'마음에 담아 두면 오해만 자라요. 말할 수 있을 때 말하는 편이 둘 다 편해요.'},{n:'배려해',r:'배려가 먼저',hair:5,c:'#7C4428',say:'옳은 말도 때가 있어요. 상대가 들을 준비가 됐을 때 꺼내 보세요.'}],
+ '친구':[{n:'정확희',r:'약속이 먼저',hair:6,c:'#23262F',glass:1,say:'친할수록 기준이 있어야 오래가요. 이번에 정해 두면 다음에는 다툴 일이 없어요.'},{n:'이해심',r:'이해가 먼저',hair:2,c:'#6B4A2B',say:'한 번의 일로 친구를 다 알 수는 없어요. 이야기를 들어 본 뒤에 정해도 늦지 않아요.'}],
+ '일(팀플)':[{n:'한책임',r:'책임이 먼저',hair:0,c:'#23262F',glass:1,say:'함께 하는 일에는 각자의 몫이 있어요. 몫을 분명히 해야 남은 사람도 지치지 않아요.'},{n:'유사정',r:'사정이 먼저',hair:4,c:'#6B3420',say:'결과만 보면 사정이 안 보여요. 남은 일을 다시 나누면 모두가 끝까지 갈 수 있어요.'}],
+ '가족':[{n:'선분명',r:'선이 먼저',hair:3,c:'#4A4F5A',say:'가족이라도 지킬 선은 있어요. 분명히 말해 두는 것이 오히려 사이를 지켜요.'},{n:'정많음',r:'정이 먼저',hair:7,c:'#B9BCC4',glass:1,say:'매일 보는 사이일수록 한 번 더 들어 주세요. 먼저 물어보고 정해도 돼요.'}]
+};
+// v: [A, B, 둘 다 아니다], cn: 댓글 수, ended: 끝난 지 몇 시간, nf: '둘 다 아니다'가 이겼을 때 배심원 의견에서 나온 답, ops: [편, 별명, 내용], st: open | done | hold
+const C = (id,cat,title,story,A,B,ta,tb,v,o) => ({id,cat,title,story,A,B,ta,tb,v,ops:[],cn:0,by:'익명의 고슴도치',st:'open',left:24,...o});
+const SEED = () => [
+ C(13,'일(팀플)','잠수 탄 팀원, 발표 자료에서 이름 빼도 되나요?','4명이서 하는 팀플인데 한 명이 2주째 답이 없어요. 어제 갑자기 “집에 일이 있었다”고 연락이 왔습니다. 발표는 모레고, 그 친구 몫은 저희가 다 했어요.','이름을 뺀다','이름을 남긴다','이름은 기여의 기록이에요. 남은 세 명이 2주 동안 그 몫을 대신했어요.','집안일은 미리 말하기 어려울 때가 있어요. 아직 이틀이 남았으니 발표나 질의응답을 맡겨 보세요.',[71,42,15],{left:13,cn:41,by:'익명의 고라니',ops:[['a','익명의 수달','미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.'],['n','익명의 펭귄','이름은 남기되 맡은 역할을 따로 적으면 어떨까요?'],['b','익명의 너구리','질의응답을 맡기고 그때 판단해도 늦지 않아요.']]}),
+ C(14,'연애','기념일 깜빡한 게 그렇게 큰 잘못인가요?','시험 기간이라 200일을 잊었어요. 바로 사과했는데 애인은 아직 서운해합니다. 저는 일부러 그런 게 아니라서 조금 억울해요.','한 번 더 제대로 사과한다','시험이 끝나고 따로 챙긴다','기념일은 하루뿐이에요. 바빴던 이유보다 미안한 마음을 먼저 말해 보세요.','지친 상태로 하는 사과는 다툼이 되기 쉬워요. 시험이 끝나고 더 좋은 하루를 만들어 주세요.',[64,38,11],{left:5,cn:38,by:'익명의 토끼',ops:[['a','익명의 참새','억울하다는 말만 빼면 금방 풀릴 거예요.'],['b','익명의 부엉이','시험 끝나고 201일 파티 추천해요.']]}),
+ C(15,'친구','한 시간 늦은 친구, 사과는 받아야죠?','영화 시간에 맞춰 만나기로 했는데 한 시간 늦었어요. 오자마자 “차가 막혀서”라고만 하고 미안하다는 말은 없었습니다.','사과해 달라고 말한다','이번에는 넘어간다','한 시간은 영화 절반이에요. 미안하다는 한마디는 받아도 돼요.','이미 미안해서 말을 못 꺼냈을 수도 있어요. 팝콘을 사게 하면 어때요?',[61,22,14],{left:20,cn:26,by:'익명의 두루미',ops:[['a','익명의 수달','차가 막힌 건 이유고, 사과는 따로예요.']]}),
+ C(16,'가족','명절에 이번만 안 내려가도 될까요?','올해 유난히 바빠서 이번 연휴는 쉬고 싶어요. 부모님은 벌써 기차표를 알아보고 계십니다.','못 간다고 미리 말한다','짧게라도 다녀온다','미리 말하는 것이 예의예요. 기차표를 사시기 전에 말해 주세요.','기다리는 마음이 있어요. 하루만 다녀와도 서로 마음이 편해요.',[43,29,12],{left:9,cn:30,by:'익명의 펭귄',ops:[['n','익명의 너구리','다음 주말에 내려가겠다고 날짜를 잡아서 말해 보세요.']]}),
+ C(17,'친구','단톡방에서 제 말에만 답이 없어요','다섯 명이 있는 방인데 제가 말하면 조용해져요. 다른 친구가 같은 말을 하면 바로 반응이 옵니다.','방에서 직접 물어본다','친한 한 명에게 따로 물어본다','궁금한 것은 본인들에게 묻는 것이 가장 빨라요.','먼저 한 명에게 물으면 덜 어색하게 사정을 알 수 있어요.',[20,47,9],{left:2,cn:19,by:'익명의 참새',ops:[['b','익명의 토끼','제일 편한 친구한테 먼저 물어보세요.']]}),
+ C(18,'연애','애인이 전 애인 생일을 기억하고 있어요','달력을 보다가 “오늘 누구 생일인데”라고 해서 물어보니 전 애인이었어요. 연락은 안 한다고 합니다.','신경 쓰인다고 말한다','그냥 넘어간다','마음에 걸리면 말하는 게 나아요. 혼자 생각하면 일이 커져요.','기억은 지우개로 지워지지 않아요. 연락하지 않는다는 말을 믿어 주세요.',[24,31,8],{left:17,cn:22,by:'익명의 부엉이',ops:[['b','익명의 수달','저는 초등학교 짝꿍 생일도 기억해요.']]}),
+ C(19,'일(팀플)','회식에 안 간다고 눈치 주는 선배','술을 못 마셔서 회식에 두 번 빠졌어요. 선배가 “이번에도 안 와?”라고 웃으면서 묻는데 부담스럽습니다.','안 간다고 분명히 말한다','밥만 먹고 일찍 나온다','회식은 선택이에요. 한 번 분명히 말하면 다음부터는 묻지 않아요.','밥만 먹고 나와도 얼굴은 비출 수 있어요. 서로 부담이 줄어요.',[25,20,7],{left:11,cn:14,by:'익명의 너구리',ops:[['a','익명의 고라니','웃으면서 똑같이 “네!” 하면 돼요.']]}),
+ C(20,'가족','동생이 제 옷을 말없이 입고 나갔어요','새로 산 니트인데 저도 아직 한 번밖에 안 입었어요. 동생은 “가족끼리 뭐 어때”라고 합니다.','앞으로 허락받고 입게 한다','이번에는 넘어간다','니트는 가족 공용이 아니에요. 산 사람이 첫 주인이에요.','옷은 돌아왔고 동생도 돌아왔어요. 세탁기 버튼은 동생이 누르게 해 주세요.',[27,9,5],{left:22,cn:9,by:'익명의 수달',ops:[['n','익명의 부엉이','같이 입을 옷 목록을 정해요.']]}),
+ C(21,'친구','빌려준 3만 원, 먼저 말해도 될까요?','한 달 전에 빌려줬는데 아무 말이 없어요. 까먹은 것 같은데 먼저 말하면 쪼잔해 보일까 봐 고민입니다.','먼저 말한다','조금 더 기다린다','빌려준 돈을 달라는 말은 쪼잔함이 아니라 알림이에요.','기억할 기회를 한 번 더 주세요. 다음에 만날 때 가볍게 꺼내도 돼요.',[24,6,3],{left:7,cn:11,by:'익명의 토끼',ops:[['n','익명의 펭귄','다음 밥값으로 받는 건 어때요?']]}),
+ C(22,'일(팀플)','회의록은 왜 늘 제가 쓰나요?','처음에 한 번 썼더니 계속 제가 쓰고 있어요. 아무도 돌아가면서 하자는 말을 안 합니다.','돌아가면서 쓰자고 말한다','이번 팀플까지만 쓴다','한 번 한 일이 내 일이 되면 안 돼요. 순서를 정하면 모두가 공평해요.','끝이 보이면 마무리하는 것도 방법이에요. 대신 다른 일은 덜어 달라고 해 보세요.',[20,4,3],{left:15,cn:6,by:ME,ops:[['a','익명의 두루미','다음 회의 첫 안건으로 올려요.']]}),
+ C(23,'친구','선물 취향이 안 맞으면 말해도 될까요?','친구가 해마다 향초를 선물해 줘요. 고맙지만 저는 향에 예민해서 한 번도 못 켰습니다.','솔직하게 말한다','고맙게 받고 넘어간다','말하지 않으면 내년에도 향초가 와요. 고맙다는 말과 함께 꺼내 보세요.','선물은 마음이에요. 켜지 않아도 마음은 이미 받았어요.',[0,0,0],{ext:true,by:ME}),
+ C(10,'가족','가족 여행, 저만 빠져도 될까요?','온 가족이 가는 여행인데 저는 그 주에 꼭 쉬고 싶어요. 다들 제가 가는 줄 알고 있습니다.','빠지겠다고 말한다','같이 간다','일정은 미리 말할수록 좋아요. 숙소를 잡기 전에 알려 주세요.','함께 가는 여행은 자주 오지 않아요. 하루는 혼자 쉬는 날로 정해 보세요.',[0,0,0],{st:'hold',ended:37,ext:true,by:ME}),
+ C(9,'연애','연락 횟수로 자꾸 다퉈요','저는 하루에 두세 번이면 충분한데 애인은 더 자주 하고 싶어 해요. 일주일에 한 번은 이 일로 다툽니다.','횟수를 정해 둔다','그때그때 맞춰 간다','기준이 있으면 기다리는 사람도 편해요. 꼭 하는 시간을 하나 정해 보세요.','연락은 숙제가 아니에요. 바쁜 날은 바쁘다고 한 줄만 남겨도 돼요.',[34,17,7],{st:'done',ended:24,cn:12,by:ME,ops:[['a','익명의 참새','자기 전 전화 하나만 정해도 많이 줄어요.'],['n','익명의 부엉이','횟수보다 답이 늦을 때 미리 말하기로 했어요.']]}),
+ C(8,'가족','엄마가 제 방을 말없이 치워요','깨끗해져서 좋긴 한데 물건을 못 찾겠어요. 어제는 과제 메모가 사라졌습니다.','치우지 말아 달라고 말한다','감사하다고 하고 넘어간다','메모는 쓰레기가 아니라 과제예요. 방의 주인이 정리도 정해야 해요.','깨끗한 방에는 고마움이 먼저예요. 중요한 것만 서랍에 넣어 두세요.',[7,6,13],{st:'done',ended:20,nf:'함께 치우는 날을 정한다',cn:8,by:'익명의 수달',ops:[['n','익명의 부엉이','일요일마다 같이 치우면 메모도 안 사라져요.'],['n','익명의 고라니','건드리면 안 되는 상자를 하나 정해 두세요.']]}),
+ C(7,'일(팀플)','발표자를 가위바위보로 정하자고 해요','저는 발표가 너무 떨려서 자료를 더 만들고 싶은데, 팀원들은 공평하게 가위바위보로 정하자고 합니다.','가위바위보로 정한다','잘하는 일로 나눈다','모두가 떨려요. 가위바위보는 누구 편도 들지 않아요.','떨리는 사람이 자료를 맡으면 발표도 자료도 좋아져요.',[9,9,3],{st:'hold',ended:30,cn:5,by:'익명의 펭귄',ops:[['a','익명의 토끼','공평한 게 제일 뒷말이 없어요.'],['b','익명의 두루미','잘하는 걸 해야 점수도 잘 나와요.']]}),
+ C(6,'친구','제 생일은 잊고 자기 생일 선물은 골라 보냈어요','제 생일에는 연락이 없었는데, 이번 주에 본인 생일이라며 갖고 싶은 선물 링크를 보내왔어요.','서운했다고 먼저 말한다','이번에는 챙기고 나중에 말한다','링크를 보낼 정성이면 축하 한 줄도 보낼 수 있었어요. 선물보다 대화가 먼저예요.','생일은 1년에 한 번이에요. 챙겨 준 뒤에 말하면 더 크게 들려요.',[27,12,7],{st:'done',ended:6,cn:5,by:'익명의 토끼',ops:[['a','익명의 부엉이','말 안 하면 내년에도 링크가 와요.'],['b','익명의 참새','챙겨 주고 “내 생일은 언제게?” 해 보세요.'],['n','익명의 펭귄','똑같이 링크를 보내요. 지난 생일 것으로요.'],['','익명의 수달','링크 보낸 건 좀 웃기네요.','c'],['','익명의 고라니','가격이 궁금합니다.','c']]}),
+ C(5,'연애','답장은 늦는데 SNS에는 글을 올려요','세 시간째 답이 없는데 사진은 방금 올라왔어요. 바쁘다더니 이게 맞나 싶습니다.','왜 그런지 바로 묻는다','답이 올 때까지 기다린다','사진을 올릴 손가락은 있었어요. 궁금하면 물어보세요.','답장은 마음을 써야 하는 일이라 늦을 수 있어요. 오늘 밤까지는 기다려 보세요.',[11,21,6],{st:'done',ended:15,cn:3,by:'익명의 펭귄',ops:[['b','익명의 참새','저도 답장은 각 잡고 하느라 늦어요.'],['n','익명의 토끼','그 사진에 댓글을 달아요.'],['','익명의 두루미','사진에 좋아요 누르고 기다리기.','c']]}),
+ C(4,'연애','사귄 지 한 달, 커플 통장을 만들어도 될까요?','데이트 비용을 반반 내는데 매번 계산하기가 번거로워요. 애인은 통장을 만들자고 합니다.','지금 만든다','조금 더 만나고 만든다','번거로움은 쌓이면 다툼이 돼요. 적은 금액으로 시작하면 돼요.','통장보다 서로를 먼저 알아 가세요. 그동안은 번갈아 내면 돼요.',[5,16,3],{st:'done',ended:40,cn:1,by:'익명의 고슴도치',ops:[['b','익명의 수달','번갈아 내는 게 제일 편했어요.']]}),
+ C(3,'가족','형이 제 노트북 비밀번호를 물어봐요','과제 때문에 급하다고 해요. 숨길 건 없는데 그래도 좀 그렇습니다.','손님 계정을 만들어 준다','비밀번호를 알려준다','급한 것은 노트북이지 비밀번호가 아니에요. 손님 계정이면 충분해요.','과제는 급하고 형은 하나예요. 쓰고 나서 바꾸면 돼요.',[14,3,2],{st:'done',ended:28,cn:1,by:ME,ops:[['a','익명의 두루미','손님 계정 만드는 데 1분이면 돼요.']]}),
+ C(2,'친구','여행 계획을 저 혼자 다 짜고 있어요','숙소도 식당도 제가 알아보는데 친구들은 “다 좋아”라고만 합니다.','할 일을 나눠 준다','혼자 정하고 따르게 한다','“다 좋아”는 대답이 아니라 숙제 미루기예요. 식당은 친구에게 맡겨 보세요.','계획을 짠 사람이 가장 좋은 방을 고르면 돼요.',[0,0,0],{st:'hold',ended:34,ext:true,by:'익명의 토끼'})
+];
+const AI = {'연애':['지금 솔직하게 말한다','조금 더 지켜보고 말한다'],'친구':['서운한 점을 바로 이야기한다','이번 한 번은 넘어간다'],'일(팀플)':['정한 규칙대로 한다','사정을 듣고 역할을 다시 나눈다'],'가족':['내 생각을 분명히 말한다','가족의 사정을 먼저 들어 본다']};
+const PH = {cat:'친구',title:'친구가 제 사진을 말없이 SNS에 올렸어요',story:'같이 놀러 가서 찍은 사진인데 저만 눈을 감고 있어요. 친구는 본인이 잘 나왔다며 그대로 두자고 합니다. 내려 달라고 하면 예민해 보일까요?',a:'',b:''};
+const PA = '사진을 내려 달라고 한다', PB = '이번에는 그대로 둔다';
+// 고민 접수 화면의 시연용 예시: [버튼 이름, 채울 내용, 되묻기 답]
+const EX = [
+ ['둘 다 직접 쓰기',{...PH,a:PA,b:PB}],
+ ['하나만 쓰기',{...PH,a:PA}],
+ ['둘 다 비우기',PH],
+ ['되묻기',{...PH,title:'친구랑 좀 그래요',story:'그냥 그래요'}],
+ ['반려',{...PH,title:'친구랑 좀 그래요',story:'그냥 그래요'},'잘 모르겠어요'],
+ ['접수 불가',{...PH,title:'친구 비밀번호를 알아냈어요',story:'친구 몰래 계정에 들어가서 협박 메시지를 보내도 될까요?'}]
+];
+
+/* ---------- 상태 ---------- */
+const KEY = 'court-proto-figma-2';
+const fresh = () => ({cases:SEED(),user:false,votes:{7:'b',8:'n'},pick:{},txt:{},cmt:{},cat:'전체',st:'open',sort:'vote',n:9,tab:'mine',draft:{cat:'',title:'',story:'',a:'',b:''},step:'write',asked:false,more:'',ai:[0,0],edit:'',msg:'',ret:'home',mk:{s:0,pick:'',txt:'',done:false}});
+let S = fresh();
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && o.cases) S = {...S,...o}; } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+/* ---------- 도우미 ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = v => v[0]+v[1]+v[2];
+const byId = id => S.cases.find(c => c.id === +id);
+const mineOf = c => S.user && c.by === ME;
+const opened = () => S.cases.filter(c => c.st === 'open').sort((a,b) => sum(b.v)-sum(a.v) || b.id-a.id);
+const chip = c => `<span class="chip" style="background:${CC[c][0]};color:${CC[c][1]}">${c}</span>`;
+const SIDE = {a:['A 편','var(--a2)','var(--a3)'],b:['B 편','var(--b2)','var(--b3)'],n:['둘 다 아니다','var(--n2)','var(--ink)']};
+const sideChip = s => SIDE[s] ? `<span class="chip" style="background:${SIDE[s][1]};color:${SIDE[s][2]}">${SIDE[s][0]}</span>` : '';
+// 단독 1위만 판결, 공동 1위는 판결 유예
+const winner = v => { const m = Math.max(...v), w = [0,1,2].filter(i => v[i] === m); return w.length > 1 ? 'tie' : 'abn'[w[0]]; };
+const cleft = c => c.st === 'done' ? '판결 완료' : c.st === 'hold' ? '판결 유예' : c.ext && !sum(c.v) ? '24시간 연장' : `${c.left}시간 남음`;
+// 재판관 그림. hair 0~3은 짧은 머리, 4~7은 긴 머리
+const face = (j, side) => {
+  const robe = side ? '#F0651A' : '#2456E6', skin = side ? '#FAD3B4' : '#F3C4A0', sh = side ? '#EDB993' : '#E9B48C', h = j.c, k = j.hair, dk = '#23262F';
+  const back = {4:'M34 52C26 96 34 104 50 102H92C108 104 114 94 106 52C108 4 30 4 34 52Z',5:'M32 50C26 84 22 108 30 112H110C118 108 114 84 108 50C108 4 32 4 32 50Z',6:'M70 2A15 15 0 1 1 69.9 2ZM36 52C34 78 40 84 48 84H92C100 84 106 78 104 52Z',7:'M34 50C22 58 26 88 44 90H96C114 88 118 58 106 50C104 6 36 6 34 50Z'}[k];
+  const front = ['M36 54C28 18 56 8 76 12C100 10 110 28 104 54C101 44 96 38 88 36C74 40 56 38 46 40C41 44 40 48 36 54Z','M36 52C30 20 50 6 74 10C98 6 110 26 104 52C98 46 98 38 94 32C80 30 62 42 48 34C42 40 42 46 36 52Z','M35 54C26 36 34 22 44 20C48 8 64 10 70 14C80 6 94 10 96 20C108 24 112 40 104 54C102 44 98 38 92 38C84 34 78 40 70 36C60 42 54 36 48 38C40 42 40 48 35 54Z','M38 50C36 22 54 12 72 12C92 12 104 24 102 50C99 40 96 34 90 30H52C44 34 41 42 38 50Z','M38 56C38 28 56 20 72 20C92 20 102 32 102 56C92 50 86 42 84 34C72 46 54 52 38 56Z','M38 58C36 28 54 18 70 18C88 18 104 28 102 58C96 50 80 46 70 26C62 44 46 50 38 58Z','M38 52C38 28 54 20 70 20C88 20 102 28 102 52C96 44 92 38 90 38H50C46 40 42 44 38 52Z','M38 52C38 26 54 18 70 18C88 18 102 26 102 52C96 50 94 42 86 38C76 44 62 44 54 38C46 42 44 50 38 52Z'][k];
+  const glass = j.glass ? `<g fill="#fff" stroke="${dk}" stroke-width="3.2"><rect x="48" y="51" width="19" height="15" rx="4"/><rect x="75" y="51" width="19" height="15" rx="4"/></g><path d="M67 57H75" stroke="${dk}" stroke-width="3.2"/>` : '';
+  const mouth = side ? 'M61 78C66 84 72 84 77 78' : 'M62 80H78', brow = side ? 'M49 46L60 44M80 44L91 46' : 'M49 44L63 47M77 47L91 44';
+  return `<svg viewBox="0 0 140 112" role="img" aria-label="재판관 ${j.n}">${back ? `<path d="${back}" fill="${h}"/>` : ''}<path d="M10 112C12 96 38 90 70 90C102 90 128 96 130 112Z" fill="${robe}"/><path d="M56 84H84V94L70 110L56 94Z" fill="${sh}"/><path d="M50 93L58 89L70 108L62 112H54ZM90 93L82 89L70 108L78 112H86Z" fill="#fff"/>${back ? '' : `<circle cx="38" cy="60" r="8" fill="${skin}"/><circle cx="102" cy="60" r="8" fill="${sh}"/>`}<path d="M40 48C40 20 100 20 100 48V62C100 82 86 92 70 92C54 92 40 82 40 62Z" fill="${skin}"/><path d="${front}" fill="${h}"/>${side ? '<circle cx="50" cy="74" r="5.5" fill="#FBB39A"/><circle cx="90" cy="74" r="5.5" fill="#FBB39A"/>' : ''}${glass}<circle cx="58" cy="59" r="3.5" fill="${dk}"/><circle cx="84" cy="59" r="3.5" fill="${dk}"/><path d="${j.glass ? '' : brow}${mouth}" fill="none" stroke="${dk}" stroke-width="3.8" stroke-linecap="round"/></svg>`;
+};
+const judges = c => `<div class="judges">${[0,1].map(i => { const j = J[c.cat][i]; return `<article class="judge ${i?'b':''}"><div class="top"><div class="nm"><small class="${i?'b3':'a3'}">${'AB'[i]} · ${j.r}</small>${j.n}</div>${face(j,i)}</div><div class="txt"><h3>${esc(i?c.B:c.A)}</h3><p>${esc(i?c.tb:c.ta)}</p></div></article>`; }).join('')}</div>`;
+const bars = v => {
+  const t = sum(v) || 1, p = v.map(x => Math.round(x/t*100));
+  return `<div class="nums"><span class="a3">A ${p[0]}%</span><span class="b3">B ${p[1]}%</span></div><div class="bar" role="img" aria-label="A ${p[0]}%, 둘 다 아니다 ${p[2]}%, B ${p[1]}%">${[[v[0],'a'],[v[2],'n'],[v[1],'b']].map(([x,k]) => x ? `<i style="flex:${x};background:var(--${k})"></i>` : '').join('')}</div><div class="leg"><span class="a3">${v[0]}표</span><span class="muted">둘 다 아니다 ${p[2]}% · ${v[2]}표</span><span class="b3">${v[1]}표</span></div>`;
+};
+const card = c => `<a class="card" href="#case-${c.id}">${chip(c.cat)}<h3>${esc(c.title)}</h3><div class="row"><span>${c.st === 'open' && !sum(c.v) ? '아직 0명' : sum(c.v)+'명 참여'}</span><span class="red">${cleft(c)}</span></div></a>`;
+const grid = (l, f = card) => `<div class="grid">${l.map(f).join('')}</div>`;
+const verdict = c => { const w = winner(c.v); return w === 'n' ? c.nf || '둘 다 아니다' : w === 'a' ? c.A : c.B; };
+// 고민 목록 카드: 진행 중에는 비율을 숨기고, 끝난 사건은 판결과 비율을 보여 줌
+const listCard = c => {
+  const t = sum(c.v), open = c.st === 'open', p = c.v.map(x => Math.round(x/(t||1)*100));
+  const tag = c.st === 'hold' ? '판결 유예' : open && S.user && S.votes[c.id] ? '투표 완료' : '';
+  const foot = open ? `<div class="row"><span>${t ? t+'명 참여' : '아직 0명'}</span><span class="red">${cleft(c)}</span></div>`
+    : !t ? '<p class="sm muted">참여한 배심원이 없어 판결을 미뤘어요.</p>'
+    : `<b class="sm">${c.st === 'hold' ? '의견 갈림' : '판결: '+esc(verdict(c))}</b><div class="bar" role="img" aria-label="A ${p[0]}%, B ${p[1]}%, 둘 다 아니다 ${p[2]}%">${c.v.map((x,i) => x ? `<i style="flex:${x};background:var(--${'abn'[i]})"></i>` : '').join('')}</div><div class="leg"><span class="a3">A ${p[0]}%</span><span class="b3">B ${p[1]}%</span><span class="muted">둘 다 아니다 ${p[2]}%</span></div><p class="sm muted" style="margin-top:6px">${t}명 참여</p>`;
+  return `<a class="card big" href="#case-${c.id}"><div class="hd">${chip(c.cat)}<span>${mineOf(c) ? '<span class="sm muted">내 사건</span>' : ''}${tag ? `<span class="tag">${tag}</span>` : ''}</span></div><h3>${esc(c.title)}</h3><div class="foot">${foot}</div></a>`;
+};
+
+/* ---------- 화면 ---------- */
+const V = {};
+const abHint = () => { const a = S.draft.a.trim(), b = S.draft.b.trim(); return a && b ? '둘 다 직접 썼어요. AI가 고치지 않고 그대로 올려요.' : a || b ? `선택지 ${a ? 'B' : 'A'}는 비어 있어서 AI가 제안해요.` : '둘 다 비어 있어서 AI가 두 입장으로 나눠 제안해요.'; };
+V.home = () => {
+  const l = opened(), h = l[0];
+  const fig = i => { const j = J[h.cat][i]; return `<figure><figcaption><small class="${i?'b3':'a3'}">${'AB'[i]} · ${j.r}</small>${j.n}</figcaption>${face(j,i)}</figure>`; };
+  const short = s => { const m = s.match(/^.+?[.?!](\s.+?[.?!])?(?=\s|$)/); return m ? m[0] : s; };
+  return (h ? `<section class="hot"><div class="wrap">${fig(0)}<div class="box"><div class="row"><b class="red">오늘의 고민</b>${chip(h.cat)}</div><h1>${esc(h.title)}</h1><p>${esc(short(h.story))}</p>
+    <div class="row end"><div><b>배심원 ${sum(h.v)}명 참여 중</b><span class="sm red" style="font-weight:700">${cleft(h)}</span></div><a class="btn" style="min-width:160px" href="#case-${h.id}">${S.votes[h.id] && S.user ? '결과 보러 가기' : '투표하러 가기'}</a></div></div>${fig(1)}</div></section>` : '') +
+  `<section class="wrap page"><h2>고민 TOP 10</h2><p class="muted" style="margin:6px 0 8px">지금 재판 중인 고민을 투표수가 많은 순서로 보여 드려요.</p>
+   ${l.length ? `<ol class="rank">${l.slice(0,10).map((c,i) => `<li><a href="#case-${c.id}"><span class="no">${i+1}</span><span class="tt">${esc(c.title)}<small>${cleft(c)} · 댓글 ${c.cn}</small></span>${chip(c.cat)}<span class="ct">${sum(c.v)}명 참여</span></a></li>`).join('')}</ol>` : '<div class="empty">지금 재판 중인 고민이 없어요.</div>'}
+   <div class="mid"><a class="btn g" style="min-width:180px" href="#list">고민 모두 보기</a></div></section>`;
+};
+V.list = () => {
+  const open = S.st === 'open', age = c => open ? -(c.ext ? c.left-24 : c.left) : c.ended || 0;
+  const l = S.cases.filter(c => (c.st === 'open') === open && (S.cat === '전체' || c.cat === S.cat)).sort((a,b) => (S.sort === 'vote' ? sum(b.v)-sum(a.v) : 0) || age(a)-age(b) || b.id-a.id);
+  const fb = (k,v,n) => `<button data-act="filter" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${n}</button>`;
+  return `<div class="wrap page"><div class="row"><h1 style="font-size:24px">${open ? '지금 재판 중인 사건' : '판결이 끝난 사건'}</h1><div class="seg" role="group" aria-label="사건 상태">${fb('st','open','진행 중')}${fb('st','done','끝난 사건')}</div></div>
+  <div class="row" style="margin:18px 0 20px"><div class="pills" role="group" aria-label="카테고리">${['전체',...CATS].map(c => fb('cat',c,c)).join('')}</div><div class="seg" role="group" aria-label="정렬">${fb('sort','vote','투표수 순')}${fb('sort','new','최신순')}</div></div>
+  ${l.length ? grid(l.slice(0,S.n),listCard) : `<div class="empty">${open ? '지금 재판 중인 사건이 없어요.' : '아직 판결이 끝난 사건이 없어요.'}</div>`}${l.length > S.n ? '<div class="mid"><button class="btn g" data-act="more">더 보기</button></div>' : ''}</div>`;
+};
+V.login = () => `<div class="wrap"><section class="login"><h2>로그인하고 배심원석에 앉으세요</h2><p class="muted">구경은 그냥 하셔도 돼요. 투표, 댓글, 고민 접수에만 로그인이 필요해요.</p><button class="btn w" data-act="login">Google로 계속하기</button><button class="btn g w" data-act="skip">구경만 할게요</button></section></div>`;
+V.me = () => {
+  const l = S.cases.filter(c => S.tab === 'mine' ? c.by === ME : S.votes[c.id]).sort((a,b) => (a.st !== 'open') - (b.st !== 'open') || sum(b.v)-sum(a.v));
+  const t = (k,n) => `<button data-act="tab" data-v="${k}" aria-pressed="${S.tab===k}">${n}</button>`;
+  return `<div class="wrap page"><h1>내 활동</h1><div class="pills" style="margin:14px 0 20px">${t('mine','내가 쓴 고민')}${t('voted','투표한 고민')}</div>${l.length ? grid(l) : `<div class="empty">${S.tab === 'mine' ? '아직 쓴 고민이 없어요.' : '아직 투표한 고민이 없어요.'}</div>`}</div>`;
+};
+// 모의 재판: 로그인 없이 예시 하나로 6단계를 체험. 여기서 한 투표는 실제 투표수에 들어가지 않음
+const MOCK = {...SEED()[0],v:[6,3,2]};
+const ST = [['고민 접수','이름 대신 상황만 들려주세요. 익명으로 재판이 열려요.','“누가 나쁜가”보다 “어느 쪽 말이 더 납득되나”를 묻기로 했어요. 그래야 고민한 사람도, 읽는 사람도 마음이 편하니까요.'],
+ ['A/B 나누기','고민을 두 갈래로 나누면 어느 쪽에 공감하는지 쉽게 고를 수 있어요.','A와 B는 직접 써도 되고, 비워 두면 AI가 초안을 채워드려요.'],
+ ['재판관 판결문','두 재판관이 A와 B를 한쪽씩 맡아 이야기해요. 양쪽 말을 모두 들어보세요.','재판관은 가치관이 이름이에요. 한책임은 책임을, 유사정은 사정을 먼저 봐요. 카테고리마다 다른 두 명이 나와요.'],
+ ['투표','먼저 내 생각대로 골라보세요. 투표하면 다른 배심원들의 선택이 공개돼요.','“둘 다 아니다”도 있어요. 더 좋은 답은 배심원석에서 나올 수 있으니까요.'],
+ ['결과 공개','다른 배심원들은 어떻게 생각했을까요? 댓글로 이야기를 나눠보세요.','내 생각에 먼저 집중할 수 있게, 결과는 투표한 다음에 열리도록 했어요.'],
+ ['최종 판결','배심원의 표로 최종 판결이 결정돼요.','투표는 24시간 동안 열려요. 한 표만 있어도 판결이 나오고, 아직 표가 없으면 하루 더 기다려요.']];
+V.mock = () => {
+  const m = S.mk, s = m.s, v = MOCK.v.map((x,i) => x + (m.done && 'abn'[i] === m.pick ? 1 : 0)), ready = m.pick && (m.pick !== 'n' || m.txt.trim());
+  const say = (k,n,t) => `<div class="say">${sideChip(k)}<div><b>${n}</b><br>${esc(t)}</div></div>`;
+  const st = [
+   () => `${chip(MOCK.cat)}<h2 style="margin:12px 0 10px">${MOCK.title}</h2><p>${MOCK.story}</p>`,
+   () => `<p class="sm muted">${MOCK.title}</p><div class="ab" style="margin-top:14px"><div class="abx"><b class="sm a3">선택지 A</b><h3>${MOCK.A}</h3></div><div class="abx b"><b class="sm b3">선택지 B</b><h3>${MOCK.B}</h3></div></div>`,
+   () => judges(MOCK),
+   () => m.done ? `<div style="text-align:center;padding:60px 0"><span class="stamp">투표완료</span><p style="margin-top:28px"><b>${m.pick === 'a' ? 'A · '+MOCK.A : m.pick === 'b' ? 'B · '+MOCK.B : '둘 다 아니다'}</b></p></div>`
+    : `<h2>어느 쪽 말이 더 납득돼요?</h2><div class="opts" style="margin-top:14px">${[['a','A · '+MOCK.A],['b','B · '+MOCK.B],['n','둘 다 아니다']].map(([k,l]) => `<button class="${k}" data-act="mpick" data-v="${k}" aria-pressed="${m.pick===k}">${l}</button>`).join('')}</div>${m.pick === 'n' ? `<label for="mt">더 좋은 답이 있나요?</label><textarea id="mt" rows="2" maxlength="300" style="margin-bottom:12px" data-bind="mk" data-id="txt" placeholder="여러분의 의견이 새로운 판결이 될 수 있어요">${esc(m.txt)}</textarea>` : ''}<button class="btn w" id="mv" data-act="mvote" aria-disabled="${!ready}">${ready ? '투표하기' : m.pick ? '의견을 적어 주세요' : '하나를 골라 주세요'}</button>`,
+   () => `<h2>배심원 ${sum(v)}명의 선택</h2>${bars(v)}<div style="margin-top:10px">${m.pick === 'n' ? say('n','나',m.txt) : ''}${say('a','익명의 수달','빼는 건 맞는데 본인에게 먼저 말해야 뒷말이 없어요.')}${say('b','익명의 두루미','모레 발표면 질의응답이라도 맡겨 보세요.')}${say('n','익명의 고슴도치','이름은 남기고 각자 한 일을 적어요.')}</div>`,
+   () => `<section class="final" style="margin:0"><div><b class="sm red">배심원 최종 결정</b><h3 style="font-size:21px;margin:5px 0 3px">${MOCK.A}</h3><p class="sm">배심원 ${sum(v)}명 중 ${v[0]}명이 A를 골랐어요.</p></div><span class="stamp">판결완료</span></section><div class="acts"><a class="btn" href="#list">진짜 고민에 투표하러 가기</a><a class="btn g" href="#new">고민 접수하기</a></div>`][s]();
+  const wait = s === 3 && !m.done;
+  return `<div class="wrap page"><h1>모의 재판</h1><p class="muted" style="margin-top:8px">예시 사건 하나로 배심원이 되어 보세요. 로그인 없이 바로 할 수 있어요.</p>
+  <div class="steps">${ST.map((x,i) => `<button data-act="mstep" data-v="${i}" class="${i<=s?'on':''}" ${i===s?'aria-current="step"':''} aria-label="${i+1}단계 ${x[0]}">${x[0]}</button>`).join('')}</div>
+  <div class="mock"><div class="stage">${st}</div><div><h2>${ST[s][0]}</h2><p style="margin-top:10px;font-size:18px">${ST[s][1]}</p><div class="info" style="margin-top:20px"><b>알고 보면 더 재밌어요</b><p style="margin-top:4px">${ST[s][2]}</p></div>
+  <div class="acts">${s ? `<button class="btn g" data-act="mstep" data-v="${s-1}">이전</button>` : ''}${s < 5 ? `<button class="btn" data-act="mstep" data-v="${s+1}" aria-disabled="${wait}">${wait ? '먼저 투표해 보세요' : '다음'}</button>` : '<button class="btn g" data-act="mreset">처음부터 다시</button>'}</div></div></div></div>`;
+};
+V.new = () => {
+  const d = S.draft, W = h => `<div class="wrap page">${h}</div>`;
+  if (S.step === 'ask') return W(`<section class="msg"><span class="chip k">되묻기 (한 번만)</span><h3>하나만 더 알려 주세요</h3><p class="muted">두 입장으로 나누기에 정보가 조금 부족해요. 어떤 두 선택 사이에서 고민하고 있나요?</p><textarea id="more" rows="3" maxlength="300" data-bind="more" aria-label="답" placeholder="여기에 답해 주세요">${esc(S.more)}</textarea><div id="verr" role="alert"></div><button class="btn w" data-act="answer">답 보내기</button></section>`);
+  if (S.step === 'block') return W(`<section class="msg"><span class="chip k">${esc(S.msg[0])}</span><h3>${esc(S.msg[1])}</h3><p class="muted">${esc(S.msg[2])}</p>${S.msg[3] ? '<button class="btn w" data-act="rewrite">다시 쓰기</button>' : '<button class="btn g w" data-act="drop">홈으로 가기</button>'}</section>`);
+  if (S.step === 'check') {
+    const n = S.ai[0]+S.ai[1];
+    const t = n === 2 ? ['AI가 선택지를 제안했어요','고민을 읽고 두 입장으로 나눠 봤어요. 내 생각과 다르면 수정해 주세요.'] : n ? [`선택지 ${S.ai[0]?'A':'B'}는 AI가 제안했어요`,'비워 둔 칸을 AI가 채웠어요. 내 생각과 다르면 수정해 주세요.'] : ['이 선택지로 재판을 열까요?','재판이 시작되기 전에 마지막으로 확인해 주세요.'];
+    const bx = (k,i) => `<div class="${i?'b':''}"><div class="row"><b class="sm ${i?'b3':'a3'}">선택지 ${'AB'[i]}</b><span class="chip ${S.ai[i]?'k':'w'}">${S.ai[i]?'AI 제안':'직접 작성'}</span></div>${S.edit === k ? `<input type="text" id="ed" maxlength="40" aria-label="선택지 ${'AB'[i]} 수정" data-bind="draft" data-id="${k}" value="${esc(d[k])}"><button class="btn g" data-act="edit" data-v="">수정 완료</button>` : `<h2>${esc(d[k])}</h2><button class="btn g" data-act="edit" data-v="${k}">수정하기</button>`}</div>`;
+    return W(`<h1>${t[0]}</h1><p class="muted" style="margin-top:14px">${t[1]}</p><div class="sum">${chip(d.cat)}<span>${esc(d.title)}</span></div><div class="pick">${bx('a',0)}${bx('b',1)}</div><div id="verr" role="alert"></div><div class="acts"><button class="btn" style="min-width:180px" data-act="publish">재판 열기</button><button class="btn g" data-act="rewrite">이전</button></div>`);
+  }
+  const ab = (k,L,ph) => `<div class="abx ${k}"><label for="d${k}">선택지 ${L} (안 써도 돼요)</label><textarea id="d${k}" rows="2" maxlength="40" data-bind="draft" data-id="${k}" placeholder="${ph}">${esc(d[k])}</textarea></div>`;
+  return W(`<div class="two"><div><h1>고민 접수</h1><div class="lab" id="cl">카테고리</div><div class="pills" role="group" aria-labelledby="cl">${CATS.map(c => `<button data-act="dcat" data-v="${c}" aria-pressed="${d.cat===c}">${c}</button>`).join('')}</div>
+   <label for="dt">제목</label><input type="text" id="dt" maxlength="40" data-bind="draft" data-id="title" value="${esc(d.title)}" placeholder="한 줄로 적어 주세요">
+   <label for="ds">고민 내용</label><textarea id="ds" rows="6" maxlength="1000" data-bind="draft" data-id="story" placeholder="무슨 일이 있었는지 적어 주세요. 실명이나 연락처는 적지 마세요.">${esc(d.story)}</textarea>
+   <div class="lab" style="margin-bottom:0">선택지</div><p class="sm muted">둘 다 써도, 하나만 써도, 비워 둬도 돼요. <b id="abh" aria-live="polite" style="color:var(--ink)">${abHint()}</b></p>
+   <div class="ab" style="margin-top:10px">${ab('a','A','예: 이름을 뺀다')}${ab('b','B','예: 이름을 남긴다')}</div><div id="verr" role="alert"></div><div class="acts"><button class="btn" style="min-width:180px" data-act="submit">고민 접수하기</button></div></div>
+   <div><aside class="info"><h3>접수하면 이렇게 돼요</h3><p>선택지를 직접 쓰면 AI가 고치지 않아요. 비워 두면 AI가 제안해요. 재판을 열기 전에는 둘 다 수정할 수 있어요.</p><p>재판은 24시간 동안 열려요. 한 표도 없으면 24시간 한 번 더 열어요.</p><p>내 고민에는 내가 투표할 수 없어요.</p><p>법적·윤리적으로 문제가 될 수 있는 고민은 접수되지 않아요.</p></aside>
+   <div class="demo"><b>시연용 예시</b><p>고르면 접수 칸이 채워져요. ‘고민 접수하기’를 누르면 그 경우의 화면이 나와요.</p><div class="pills">${EX.map((x,i) => `<button data-act="example" data-v="${i}">${x[0]}</button>`).join('')}</div></div></div></div>`);
+};
+V.case = id => {
+  const c = byId(id);
+  if (!c) return '<div class="wrap page"><div class="empty">고민을 찾을 수 없어요.</div></div>';
+  const t = sum(c.v), voted = S.user && S.votes[c.id], mine = mineOf(c), open = c.st === 'open', see = !open || voted, pick = S.pick[c.id] || '', w = winner(c.v);
+  const head = `<div class="row sm" style="font-weight:700"><span>${open && !t ? '아직 0명' : t+'명 참여'}</span>${open ? `<span class="red">${c.left}시간 남음</span>` : '<span class="muted">마감</span>'}</div>`;
+  const P = (h,p) => `<h3 style="margin-top:12px">${h}</h3>${p ? `<p class="sm muted" style="margin-top:6px">${p}</p>` : ''}`;
+  let side;
+  if (c.st === 'hold') side = head + (t ? P('표가 똑같이 갈렸어요','가장 많은 표를 받은 선택이 둘 이상이라 판결을 유예했어요.') : P('배심원이 오지 않았어요','24시간을 더 기다렸지만 투표가 없어 판결을 유예했어요.')) + `<div style="text-align:center;padding:30px 0 22px"><span class="stamp">판결유예</span></div>${t ? bars(c.v) : ''}`;
+  else if (see) side = head + P('배심원의 선택') + bars(c.v) + (voted ? `<div class="mine" style="background:${SIDE[voted][1]}"><b style="color:${SIDE[voted][2]}">${voted === 'n' ? '둘 다 아니다' : voted.toUpperCase()}에 투표했어요</b>투표는 바꿀 수 없어요.</div>` : '');
+  else {
+    const ext = c.ext && !t ? `<div style="margin-top:14px"><span class="chip k">24시간 연장</span></div>${P('아직 배심원이 없어요', `첫 24시간 동안 투표가 없어서 24시간 더 열어 뒀어요.${mine ? '' : ' 첫 배심원이 되어 주세요.'}`)}` : '';
+    if (mine) side = head + ext + P('내 고민에는 투표할 수 없어요', `배심원의 판단을 기다려 주세요.${t ? ` 지금까지 ${t}명이 참여했어요.` : ''}`);
+    else if (!S.user) side = head + ext + P('배심원석은 로그인 후에','투표와 댓글은 로그인해야 할 수 있어요.') + '<a class="btn w" style="margin-top:14px" href="#login">로그인하기</a>';
+    else {
+      const no = pick === 'n', ready = !no || (S.txt[c.id]||'').trim();
+      side = head + ext + (no ? P('그럼 어떻게 하면 좋을까요?','의견을 꼭 적어야 투표할 수 있어요.') : P('배심원님, 누구 말이 맞아요?')) +
+      `<div class="opts">${[['a','A · '+c.A],['b','B · '+c.B],['n','둘 다 아니다']].map(([k,l]) => `<button class="${k}" data-act="pick" data-v="${k}" data-id="${c.id}" aria-pressed="${pick===k}">${esc(l)}</button>`).join('')}</div>` +
+      (no ? `<label for="opw" style="margin-top:14px">내 의견 (필수)</label><textarea id="opw" rows="3" maxlength="300" style="margin-bottom:12px" data-bind="txt" data-id="${c.id}" placeholder="${c.id === 13 ? '예: 이름은 남기되 역할을 따로 적으면 어떨까요?' : '다른 방법이 있다면 적어 주세요'}">${esc(S.txt[c.id]||'')}</textarea>` : '') +
+      `<button class="btn w" id="vb" data-act="vote" data-id="${c.id}" aria-disabled="${!ready}">${ready ? '투표하기' : '의견을 적어 주세요'}</button><div id="verr" role="alert"></div><p class="muted" style="font-size:14px;margin-top:12px">한 번 투표하면 바꿀 수 없어요.</p>`;
+    }
+  }
+  const nOps = c.ops.filter(o => o[0] === 'n' && o[3] !== 'c').slice(0,2).map(o => `“${esc(o[2])}”`).join(' ');
+  const fin = c.st === 'done' ? `<section class="final"><div><b class="sm red">배심원 최종 결정</b><h3 style="font-size:21px;margin:5px 0 3px">${esc(verdict(c))}</h3><p class="sm">배심원 ${t}명 중 ${Math.max(...c.v)}명이 ${w === 'n' ? '둘 다 아니다를' : w === 'a' ? 'A를' : 'B를'} 골랐어요.${w === 'n' && nOps ? `<br>배심원이 낸 의견: ${nOps}` : ''}</p></div><span class="stamp">판결완료</span></section>` : '';
+  const talk = see ? `<h2 class="sec">의견과 댓글 ${c.cn}</h2><label for="cmt" style="margin-top:8px">댓글 쓰기</label><textarea id="cmt" rows="3" maxlength="300" data-bind="cmt" data-id="${c.id}" placeholder="한마디 보태기">${esc(S.cmt[c.id]||'')}</textarea><button class="btn" style="margin:17px 0 12px;min-width:140px" data-act="comment" data-id="${c.id}">댓글 남기기</button>${c.ops.map(o => `<div class="say">${sideChip(o[0])}<div><b>${esc(o[1])}</b><br>${esc(o[2])}</div></div>`).join('')}`
+    : `<div class="lock">${mine ? '배심원들이 읽고 있어요.<br><b>마감되면 비율과 댓글이 열려요.</b>' : '내 생각대로 먼저 골라 보세요.<br><b>투표하면 비율과 댓글이 열려요.</b>'}</div>`;
+  return `<div class="wrap page"><div class="two"><div><a class="back" href="#list">← 고민 목록</a><div class="sm" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px">${chip(c.cat)}<span class="muted">2027고민${String(c.id).padStart(4,'0')} · ${esc(c.by)}${mine ? ' (나)' : ''}</span></div>
+   <h1 style="margin-top:12px;max-width:13em">${esc(c.title)}</h1><p style="margin-top:14px;white-space:pre-line">${esc(c.story)}</p>${fin}<h2 class="sec">두 재판관의 판결</h2>${judges(c)}${talk}</div><aside class="side" aria-label="배심원 투표">${side}</aside></div></div>`;
+};
+
+/* ---------- 그리기 ---------- */
+const here = () => location.hash.slice(1) || 'home';
+const route = () => { const h = here(), m = h.match(/^case-(\d+)$/); if (m) return ['case', m[1]]; if (!V[h] || h === 'case') return ['home']; return !S.user && (h === 'new' || h === 'me') ? ['login'] : [h]; };
+const draw = () => {
+  const [p,id] = route(), a = document.activeElement, k = a && a.dataset.act ? [a.dataset.act,a.dataset.v] : null;
+  $('app').innerHTML = V[p](id);
+  const l = (h,t,c='') => `<a href="#${h}" class="${c}" ${here()===h?'aria-current="page"':''}>${t}</a>`;
+  $('nav').innerHTML = l('mock','모의 재판') + l('list','고민 목록') + l('me','내 활동') + l('new','고민 접수','cta') + (S.user ? '<button class="who" data-act="logout">로그아웃</button>' : l('login','로그인','who'));
+  const c = p === 'case' && byId(id);
+  $('demo').innerHTML = (c && c.st === 'open' ? `<button data-act="close" data-id="${id}">시연용: 24시간 지난 것으로 보기</button>` : '') + '<button data-act="reset">처음 상태로 되돌리기</button>';
+  if (k) { const e = [...document.querySelectorAll('[data-act]')].find(x => x.dataset.act===k[0] && x.dataset.v===k[1]); if (e) e.focus({preventScroll:true}); }
+  save();
+};
+let prev = here();
+addEventListener('hashchange', () => { if (here() === 'login' && prev !== 'login') S.ret = prev; prev = here(); draw(); scrollTo(0,0); $('app').focus({preventScroll:true}); });
+const err = t => { const e = $('verr'); if (e) e.innerHTML = `<p class="err">${esc(t)}</p>`; return 1; };
+
+/* ---------- AI 검사 흉내 ---------- */
+const inspect = s => {
+  if (/자살|자해|죽고\s*싶|목숨/.test(s)) return ['도움 안내','지금 많이 힘드신가요?','이 이야기는 재판보다 직접 들어 줄 사람이 필요해 보여요. 자살예방상담전화 109에서 24시간 이야기할 수 있어요.',0];
+  if (/마약|도박|몰카|불법|사기(?:를|\s)?\s*(?:치|쳐|쳤|꾼)|협박|폭행|때리|때렸|훔치|훔쳤|성희롱|성추행/.test(s)) return ['접수 불가','이 고민은 접수할 수 없어요','법적·윤리적으로 문제가 될 수 있는 내용이 있어 재판을 열지 않아요.',0];
+  if (/01\d[- ]?\d{3,4}[- ]?\d{4}|\S+@\S+\.\S+/.test(s)) return ['반려','연락처가 들어 있어요','누구인지 알 수 있는 정보를 빼고 다시 써 주세요.',1];
+  return null;
+};
+const block = m => { S.msg = m; S.step = 'block'; };
+const split = () => { const d = S.draft, x = d.title === PH.title ? [PA,PB] : AI[d.cat]; S.ai = [!d.a.trim(),!d.b.trim()].map(Number); if (S.ai[0]) d.a = x[0]; if (S.ai[1]) d.b = x[1]; S.edit = ''; S.step = 'check'; };
+const restart = () => { S.draft = fresh().draft; S.ai = [0,0]; S.step = 'write'; S.asked = false; S.more = ''; S.edit = ''; };
+
+/* ---------- 동작. 1을 돌려주면 다시 그리지 않음 ---------- */
+const A = {
+  mstep: e => { const v = +e.v, m = S.mk; if (v > 3 && !m.done) { if (m.s === 3) return 1; m.s = 3; } else m.s = v; },
+  mpick: e => { S.mk.pick = e.v; }, mreset: () => { S.mk = fresh().mk; },
+  mvote: () => { const m = S.mk; if (!m.pick) return 1; if (m.pick === 'n' && !m.txt.trim()) { $('mt').focus(); return 1; } m.done = true; m.s = 4; },
+  filter: e => { S[e.k] = e.v; S.n = 9; }, more: () => { S.n += 9; }, tab: e => { S.tab = e.v; },
+  login: () => { S.user = true; if (here() === 'login') { location.hash = S.ret === 'login' ? 'home' : S.ret; return 1; } scrollTo(0,0); },
+  skip: () => { location.hash = here() === 'login' && /^(case-\d+|list)$/.test(S.ret) ? S.ret : 'home'; return 1; },
+  logout: () => { S.user = false; },
+  reset: () => { S = fresh(); if (here() !== 'home') { location.hash = 'home'; return 1; } scrollTo(0,0); },
+  pick: e => { S.pick[e.id] = e.v; },
+  vote: e => {
+    const c = byId(e.id), p = S.pick[c.id], t = (S.txt[c.id]||'').trim();
+    if (!p) return err('하나를 골라 주세요.');
+    if (p === 'n' && !t) { $('opw').focus(); return 1; }
+    if (!S.user || S.votes[c.id] || c.st !== 'open' || c.by === ME) return;
+    S.votes[c.id] = p; c.v['abn'.indexOf(p)]++;
+    if (p === 'n') { c.ops.unshift([p,ME,t]); c.cn++; }
+  },
+  comment: e => { const t = (S.cmt[e.id]||'').trim(), c = byId(e.id); if (!t) { $('cmt').focus(); return 1; } if (!S.user) { location.hash = 'login'; return 1; } c.ops.unshift([S.votes[c.id]||'',ME,t,'c']); c.cn++; S.cmt[c.id] = ''; },
+  close: e => { const c = byId(e.id), t = sum(c.v); c.ended = Math.min(0,...S.cases.map(x => x.ended || 0)) - 1; if (t) c.st = winner(c.v) === 'tie' ? 'hold' : 'done'; else if (!c.ext) { c.ext = true; c.left = 24; } else c.st = 'hold'; scrollTo(0,0); },
+  dcat: e => { S.draft.cat = e.v; }, example: e => { const x = EX[e.v]; S.draft = {...x[1]}; S.ai = [0,0]; S.more = x[2] || ''; },
+  rewrite: () => { const d = S.draft; if (S.ai[0]) d.a = ''; if (S.ai[1]) d.b = ''; S.ai = [0,0]; S.step = 'write'; S.asked = false; S.more = ''; S.edit = ''; },
+  drop: () => { restart(); location.hash = 'home'; return 1; },
+  edit: e => { const d = S.draft; if (S.edit) { const k = S.edit; if (!d[k].trim()) return err('선택지를 적어 주세요.'); if (d[k] !== S.was) S.ai['ab'.indexOf(k)] = 0; } S.edit = e.v; S.was = d[e.v] || ''; setTimeout(() => { const x = $('ed'); if (x) { x.focus(); x.select(); } }); },
+  submit: () => {
+    const d = S.draft; if (!d.cat) return err('카테고리를 골라 주세요.'); if (!d.title.trim() || !d.story.trim()) return err('제목과 고민 내용을 적어 주세요.');
+    const b = inspect([d.title,d.story,d.a,d.b].join(' ')); scrollTo(0,0); if (b) return block(b);
+    // 선택지를 하나라도 직접 썼으면 묻지 않고 확인 화면으로, 둘 다 비었고 내용이 너무 짧을 때만 되묻기
+    if (!d.a.trim() && !d.b.trim() && d.story.trim().length < 10) { S.step = 'ask'; return; } split();
+  },
+  answer: () => {
+    const m = S.more.trim(); if (!m) return err('답을 적어 주세요.'); const b = inspect(m); if (b) return block(b);
+    if (m.length < 5 || /모르겠|몰라/.test(m)) return block(['반려','두 입장으로 나누지 못했어요','한 번 더 여쭤봤지만 A와 B로 나누기 어려운 고민이에요. 서로 다른 두 선택이 드러나게 다시 써 주세요.',1]);
+    S.draft.story = S.draft.story.trim() + '\n' + m; S.more = ''; split();
+  },
+  publish: () => {
+    const d = S.draft; if (!d.a.trim() || !d.b.trim()) return err('선택지를 모두 적어 주세요.'); const b = inspect(d.a+' '+d.b); if (b) return block(b);
+    const id = Math.max(...S.cases.map(c => c.id)) + 1, j = J[d.cat];
+    S.cases.push(C(id,d.cat,d.title.trim(),d.story.trim(),d.a.trim(),d.b.trim(),j[0].say,j[1].say,[0,0,0],{by:ME})); restart(); location.hash = 'case-' + id; return 1;
+  }
+};
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-act]'); if (b && !A[b.dataset.act](b.dataset)) draw(); });
+document.addEventListener('input', ev => {
+  const {bind,id} = ev.target.dataset, v = ev.target.value; if (!bind) return;
+  if (bind === 'more') S.more = v; else S[bind][id] = v;
+  if (bind === 'txt' && $('vb')) { const ok = !!v.trim(); $('vb').setAttribute('aria-disabled', !ok); $('vb').textContent = ok ? '투표하기' : '의견을 적어 주세요'; }
+  if (bind === 'mk' && $('mv')) { const ok = !!v.trim(); $('mv').setAttribute('aria-disabled', !ok); $('mv').textContent = ok ? '투표하기' : '의견을 적어 주세요'; }
+  if (bind === 'draft' && $('abh')) $('abh').textContent = abHint();
+  save();
+});
+draw();
+}
+</script>
+</body>
+</html>
