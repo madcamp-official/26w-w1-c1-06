@@ -12,9 +12,16 @@ import type {
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
-// 백엔드가 준비되기 전까지는 브라우저 안의 가짜 서버(mock/server.ts)가 대신 답합니다.
-// .env.local에 VITE_USE_MOCK="false"를 적으면 진짜 백엔드를 부릅니다.
+// 기본은 브라우저 안의 가짜 서버(mock/server.ts)가 모든 요청에 답합니다.
+// .env.local에 VITE_USE_MOCK="false"를 적으면 아래 readyApis는 진짜 백엔드를 부릅니다.
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+
+// 백엔드에 만들어진 API입니다. 새로 생길 때마다 한 줄씩 더하고, 나머지는 가짜 서버가 답합니다.
+// 고민 조회, 투표, 댓글처럼 같은 고민을 다루는 API는 한꺼번에 더해야 번호가 어긋나지 않습니다.
+const readyApis = [/^GET \/api\/me$/, /^POST \/api\/auth\/logout$/];
+
+const isReady = (method: string, path: string) =>
+  !USE_MOCK && readyApis.some((api) => api.test(`${method} ${path}`));
 
 // 실패한 요청입니다. 코드는 code로 구분하고, message는 화면에 그대로 보여 줍니다.
 export class ApiError extends Error {
@@ -36,16 +43,18 @@ async function request<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    if (USE_MOCK) {
-      const { mockFetch } = await import("./mock/server");
-      response = await mockFetch(method, path, body);
-    } else {
+    if (isReady(method, path)) {
       response = await fetch(`${API_URL}${path}`, {
         method,
         credentials: "include", // 로그인 쿠키를 함께 보냅니다.
         headers: body && { "Content-Type": "application/json" },
         body: body && JSON.stringify(body),
       });
+    } else {
+      const { mockFetch, setMockLogin } = await import("./mock/server");
+      // 로그인은 진짜 백엔드가 맡으므로, 가짜 서버에도 지금 로그인 상태를 알려 줍니다.
+      if (!USE_MOCK) setMockLogin((await getMe()).user !== null);
+      response = await mockFetch(method, path, body);
     }
   } catch {
     throw new ApiError("NETWORK", "연결하지 못했어요. 다시 시도해 주세요.");
@@ -71,8 +80,8 @@ export const logout = () => request<void>("POST", "/api/auth/logout");
 // 구글 로그인은 fetch가 아니라 화면 이동으로 엽니다. 끝나면 백엔드가 홈으로 돌려보냅니다.
 export async function goToGoogleLogin() {
   if (USE_MOCK) {
-    const { mockLogin } = await import("./mock/server");
-    mockLogin();
+    const { setMockLogin } = await import("./mock/server");
+    setMockLogin(true);
     window.location.assign("/");
   } else {
     window.location.assign(`${API_URL}/api/auth/google`);

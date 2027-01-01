@@ -117,10 +117,10 @@ export async function mockFetch(
   }
 }
 
-// 구글 로그인 대신 바로 로그인한 것으로 처리합니다.
-export function mockLogin() {
+// 로그인 상태를 정합니다. 가짜 서버만 쓸 때는 구글 로그인 대신 부릅니다.
+export function setMockLogin(isLoggedIn: boolean) {
   const db = loadDatabase();
-  db.isLoggedIn = true;
+  db.isLoggedIn = isLoggedIn;
   saveDatabase(db);
 }
 

@@ -64,7 +64,7 @@ backend/
 
 **서버 데이터 불러오기**: TanStack Query의 `useQuery`에 `lib/api.ts`의 함수를 넘깁니다. 불러온 데이터를 기억하고, 불러오는 중인지 실패했는지도 알려 줍니다. 예시는 `home-page.tsx`에 있습니다.
 
-**진짜 백엔드에 연결하기**: 지금은 가짜 서버가 답합니다. 백엔드 API가 준비되면 `frontend/.env.local`에 `VITE_USE_MOCK="false"`를 적고 `npm run dev`를 다시 켭니다. 화면 코드는 바꾸지 않아도 됩니다.
+**진짜 백엔드에 연결하기**: 기본은 가짜 서버가 답합니다. `frontend/.env.local`에 `VITE_USE_MOCK="false"`를 적고 `npm run dev`를 다시 켜면, 백엔드에 만들어진 API만 진짜 서버를 부르고 나머지는 계속 가짜 서버가 답합니다. 이때는 백엔드도 켜 두어야 합니다. 백엔드에 API가 새로 생기면 `frontend/src/lib/api.ts`의 `readyApis`에 한 줄을 더합니다.
 
 **불러오는 중, 실패 화면 보기** (가짜 데이터를 쓰는 동안만): 주소 끝에 `?mock=slow`나 `?mock=fail`을 붙입니다. 예: `/concerns?mock=fail`
 
