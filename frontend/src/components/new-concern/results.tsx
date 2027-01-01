@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { Button, ButtonLink } from "../button";
 import { Field } from "../field";
@@ -72,7 +70,7 @@ export function Blocked() {
         title="이 고민은 접수할 수 없어요"
         description="법적·윤리적으로 문제가 될 수 있는 내용이 있어 재판을 열지 않아요."
       >
-        <ButtonLink href="/" variant="light">
+        <ButtonLink to="/" variant="light">
           홈으로 가기
         </ButtonLink>
       </NoticeCard>

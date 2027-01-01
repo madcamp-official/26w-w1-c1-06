@@ -1,4 +1,5 @@
-import { JudgeImage, judges } from "./judge";
+import { judges } from "@/lib/judges";
+import { JudgeImage } from "./judge";
 
 const styles = {
   A: { border: "border-side-a-soft", top: "bg-side-a-soft", text: "" },

@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { categories, categoryLabels, type Category } from "@/lib/concerns";
 import { Button } from "../button";

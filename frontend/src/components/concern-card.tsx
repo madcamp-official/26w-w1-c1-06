@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 import type { Concern } from "@/lib/concerns";
 import { formatTimeLeft } from "@/lib/time";
 import { countVotes, getStatus } from "@/lib/trial";
@@ -18,7 +18,7 @@ export function ConcernCard({
 
   return (
     <Link
-      href={`/concerns/${concern.id}`}
+      to={`/concerns/${concern.id}`}
       className="flex min-h-[190px] flex-col justify-between gap-3 rounded-[18px] border border-line bg-white px-[22px] py-5 hover:border-line-strong"
     >
       <div className="flex flex-col items-start gap-3">
