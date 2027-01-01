@@ -1,10 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ConcernCardGrid } from "@/components/concern-card";
 import { LoginBox } from "@/components/login-box";
 import { PageMain, PageTitle } from "@/components/page-main";
-import { PageStatus } from "@/components/page-status";
+import { CardsStatus, PageStatus } from "@/components/page-status";
 import { Pills } from "@/components/pills";
-import { useStore } from "@/lib/store";
+import { getMyCases, getMyVotes } from "@/lib/api";
+import { useNow } from "@/lib/use-now";
+import { useUser } from "@/lib/use-user";
 
 type Tab = "written" | "voted";
 
@@ -15,36 +18,35 @@ const tabs: { value: Tab; label: string }[] = [
 
 // 내 활동 화면 (주소: /my)
 export function MyPage() {
+  const now = useNow();
   const [tab, setTab] = useState<Tab>("written");
-  const store = useStore();
-  if (store.status !== "ready") return <PageStatus status={store.status} />;
-  if (!store.isLoggedIn) return <LoginBox next="/my" />;
+  const user = useUser();
+  const query = useQuery({
+    queryKey: ["cases", "my", tab],
+    queryFn: tab === "written" ? getMyCases : getMyVotes,
+    enabled: Boolean(user.data?.user),
+  });
 
-  // 재판 중인 고민이 먼저, 그다음 최근에 끝난 순서로 보여 줍니다.
-  const concerns = store.concerns
-    .filter((concern) =>
-      tab === "written" ? concern.isMine : concern.myVote !== null,
-    )
-    .sort((a, b) => b.endsAt - a.endsAt);
+  if (!user.data) return <PageStatus queries={[user]} />;
+  if (!user.data.user) return <LoginBox next="/my" />;
 
   return (
     <PageMain>
       <PageTitle>내 활동</PageTitle>
-      <Pills
-        label="내 활동"
-        options={tabs}
-        selected={tab}
-        onSelect={setTab}
-      />
-      <ConcernCardGrid
-        concerns={concerns}
-        now={store.now}
-        emptyText={
-          tab === "written"
-            ? "아직 쓴 고민이 없어요."
-            : "아직 투표한 고민이 없어요."
-        }
-      />
+      <Pills label="내 활동" options={tabs} selected={tab} onSelect={setTab} />
+      {query.data ? (
+        <ConcernCardGrid
+          concerns={query.data.items}
+          now={now}
+          emptyText={
+            tab === "written"
+              ? "아직 쓴 고민이 없어요."
+              : "아직 투표한 고민이 없어요."
+          }
+        />
+      ) : (
+        <CardsStatus query={query} />
+      )}
     </PageMain>
   );
 }

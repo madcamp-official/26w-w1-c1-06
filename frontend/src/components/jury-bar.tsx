@@ -1,44 +1,49 @@
-import type { Side } from "@/lib/concerns";
-import { toPercent } from "@/lib/trial";
+import { toPercents, voteKeys } from "@/lib/trial";
+import type { Choice, VoteCounts } from "@/lib/types";
 import { Locked } from "./locked";
 
-const barColors: Record<Side, string> = {
+const barColors: Record<Choice, string> = {
   A: "bg-side-a",
   NEITHER: "bg-neither",
   B: "bg-side-b",
 };
 
-// 배심원의 선택을 보여 주는 한 줄 막대입니다. 왼쪽부터 A, 둘 다 아니다, B 순서입니다.
-export function JuryBar({ votes }: { votes: Record<Side, number> }) {
-  const total = votes.A + votes.B + votes.NEITHER;
-  const percentA = toPercent(votes.A, total);
-  const percentB = toPercent(votes.B, total);
-  const percentNeither = toPercent(votes.NEITHER, total);
-  const sides: Side[] = ["A", "NEITHER", "B"];
+// 막대만 그립니다. 왼쪽부터 A, 둘 다 아니다, B 순서입니다.
+export function VoteBar({ votes }: { votes: VoteCounts }) {
+  const choices: Choice[] = ["A", "NEITHER", "B"];
+
+  return (
+    <div className="flex h-4 gap-0.5 overflow-hidden rounded-lg">
+      {choices
+        .filter((choice) => votes[voteKeys[choice]] > 0)
+        .map((choice) => (
+          <div
+            key={choice}
+            className={barColors[choice]}
+            style={{ flexGrow: votes[voteKeys[choice]], flexBasis: 0 }}
+          />
+        ))}
+    </div>
+  );
+}
+
+// 배심원의 선택을 막대와 비율, 표 수로 보여 줍니다.
+export function JuryBar({ votes }: { votes: VoteCounts }) {
+  const percents = toPercents(votes);
 
   return (
     <div className="flex flex-col gap-2 font-bold">
       <div className="flex justify-between text-[19px] leading-7">
-        <span className="text-side-a-text">A {percentA}%</span>
-        <span className="text-side-b-text">B {percentB}%</span>
+        <span className="text-side-a-text">A {percents.A}%</span>
+        <span className="text-side-b-text">B {percents.B}%</span>
       </div>
-      <div className="flex h-4 gap-0.5 overflow-hidden rounded-lg">
-        {sides
-          .filter((side) => votes[side] > 0)
-          .map((side) => (
-            <div
-              key={side}
-              className={barColors[side]}
-              style={{ flexGrow: votes[side], flexBasis: 0 }}
-            />
-          ))}
-      </div>
+      <VoteBar votes={votes} />
       <div className="flex justify-between text-sm leading-[21px]">
-        <span className="text-side-a-text">{votes.A}표</span>
+        <span className="text-side-a-text">{votes.a}표</span>
         <span className="text-ink-soft">
-          둘 다 아니다 {percentNeither}% · {votes.NEITHER}표
+          둘 다 아니다 {percents.NEITHER}% · {votes.neither}표
         </span>
-        <span className="text-side-b-text">{votes.B}표</span>
+        <span className="text-side-b-text">{votes.b}표</span>
       </div>
     </div>
   );

@@ -1,11 +1,141 @@
+// 백엔드 API를 부르는 함수들입니다. 주소와 응답은 docs/api-spec.md를 따릅니다.
+import type {
+  CaseCard,
+  CaseComment,
+  CaseDetail,
+  CaseListFilter,
+  Choice,
+  DraftInput,
+  ReviewResult,
+  User,
+} from "./types";
+
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
-// 백엔드에 GET 요청을 보내고 JSON을 돌려줍니다.
-// 사용 예: const health = await apiGet<Health>("/api/health");
-export async function apiGet<T>(path: string): Promise<T> {
-  const response = await fetch(`${API_URL}${path}`, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error(`GET ${path} 실패 (${response.status})`);
+// 백엔드가 준비되기 전까지는 브라우저 안의 가짜 서버(mock/server.ts)가 대신 답합니다.
+// .env.local에 VITE_USE_MOCK="false"를 적으면 진짜 백엔드를 부릅니다.
+const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+
+// 실패한 요청입니다. 코드는 code로 구분하고, message는 화면에 그대로 보여 줍니다.
+export class ApiError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
   }
-  return response.json();
+}
+
+// 로그인이 풀린 것을 알게 되면 이 이름으로 알립니다. (use-user.ts에서 받습니다)
+export const LOGIN_REQUIRED_EVENT = "login-required";
+
+async function request<T>(
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: object,
+): Promise<T> {
+  let response: Response;
+  try {
+    if (USE_MOCK) {
+      const { mockFetch } = await import("./mock/server");
+      response = await mockFetch(method, path, body);
+    } else {
+      response = await fetch(`${API_URL}${path}`, {
+        method,
+        credentials: "include", // 로그인 쿠키를 함께 보냅니다.
+        headers: body && { "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      });
+    }
+  } catch {
+    throw new ApiError("NETWORK", "연결하지 못했어요. 다시 시도해 주세요.");
+  }
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    if (error?.code === "LOGIN_REQUIRED") {
+      window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
+    }
+    throw new ApiError(
+      error?.code ?? "UNKNOWN",
+      error?.message ?? "문제가 생겼어요. 다시 시도해 주세요.",
+    );
+  }
+  return response.status === 204 ? (undefined as T) : response.json();
+}
+
+// 로그인
+export const getMe = () => request<{ user: User | null }>("GET", "/api/me");
+export const logout = () => request<void>("POST", "/api/auth/logout");
+
+// 구글 로그인은 fetch가 아니라 화면 이동으로 엽니다. 끝나면 백엔드가 홈으로 돌려보냅니다.
+export async function goToGoogleLogin() {
+  if (USE_MOCK) {
+    const { mockLogin } = await import("./mock/server");
+    mockLogin();
+    window.location.assign("/");
+  } else {
+    window.location.assign(`${API_URL}/api/auth/google`);
+  }
+}
+
+// 고민 조회
+export const getTodayCase = () =>
+  request<{ item: CaseCard | null }>("GET", "/api/cases/today");
+export const getTop10 = () =>
+  request<{ items: CaseCard[] }>("GET", "/api/cases/top10");
+export const getCase = (id: number) =>
+  request<CaseDetail>("GET", `/api/cases/${id}`);
+export const getMyCases = () =>
+  request<{ items: CaseCard[] }>("GET", "/api/me/cases");
+export const getMyVotes = () =>
+  request<{ items: CaseCard[] }>("GET", "/api/me/votes");
+
+export function getCases(
+  { status, sort, category }: CaseListFilter,
+  page: number,
+) {
+  const query = new URLSearchParams({ status, sort, page: String(page) });
+  if (category) query.set("category", category);
+  return request<{ items: CaseCard[]; hasMore: boolean }>(
+    "GET",
+    `/api/cases?${query}`,
+  );
+}
+
+export const deleteCase = (id: number) =>
+  request<void>("DELETE", `/api/cases/${id}`);
+
+// 투표, 의견과 댓글
+export const vote = (
+  id: number,
+  input: { choice: Choice; opinion?: string },
+) => request<CaseDetail>("POST", `/api/cases/${id}/votes`, input);
+export const getComments = (id: number) =>
+  request<{ items: CaseComment[] }>("GET", `/api/cases/${id}/comments`);
+export const addComment = (id: number, body: string) =>
+  request<CaseComment>("POST", `/api/cases/${id}/comments`, { body });
+
+// 고민 접수
+export const submitDraft = (input: DraftInput) =>
+  request<ReviewResult>("POST", "/api/drafts", input);
+export const answerDraft = (draftId: number, answer: string) =>
+  request<ReviewResult>("POST", `/api/drafts/${draftId}/answer`, { answer });
+// 재판이 열리면 caseId가, 고친 선택지가 통과하지 못하면 검사 결과가 옵니다.
+export const publishDraft = (
+  draftId: number,
+  options: { optionA: string; optionB: string },
+) =>
+  request<{ caseId: number } | ReviewResult>(
+    "POST",
+    `/api/drafts/${draftId}/publish`,
+    options,
+  );
+
+// 연결 확인은 가짜 서버를 쓰지 않고 언제나 진짜 백엔드를 부릅니다.
+export async function checkHealth() {
+  // 백엔드 주소에 아직 /api가 붙지 않았으면 예전 주소로 확인합니다.
+  let response = await fetch(`${API_URL}/api/health`);
+  if (response.status === 404) response = await fetch(`${API_URL}/health`);
+  if (!response.ok) throw new Error(`연결 확인 실패 (${response.status})`);
 }

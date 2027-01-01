@@ -1,85 +1,110 @@
-import { useLocation } from "react-router";
+import {
+  useMutation,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { useState } from "react";
-import type { Comment, Concern } from "@/lib/concerns";
-import { addComment } from "@/lib/store";
+import { useLocation } from "react-router";
+import { addComment } from "@/lib/api";
+import { isClosing } from "@/lib/trial";
+import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
+import { useNow } from "@/lib/use-now";
+import { useUser } from "@/lib/use-user";
 import { Button, ButtonLink } from "./button";
-import { SideChip } from "./chip";
-import { Field } from "./field";
+import { ChoiceChip } from "./chip";
+import { ErrorText, Field } from "./field";
 import { Locked } from "./locked";
+
+// 화면에 보이는 부분
+type CommentText = Pick<CaseComment, "nickname" | "choice" | "body">;
 
 // 댓글은 투표한 뒤에 열립니다. 그 전에는 흐린 모습만 보이고, 재판이 끝나면 누구나 볼 수 있습니다.
 export function CommentSection({
   concern,
-  isOpen,
-  isLoggedIn,
+  query,
 }: {
-  concern: Concern;
-  isOpen: boolean;
-  isLoggedIn: boolean;
+  concern: CaseDetail;
+  query: UseQueryResult<{ items: CaseComment[] }>;
 }) {
   const { pathname } = useLocation();
+  const user = useUser();
 
-  if (isOpen && !concern.myVote) return <LockedComments concern={concern} />;
+  if (!concern.viewer.canSeeResult) return <LockedComments concern={concern} />;
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
       <h2 className="text-2xl leading-[34px] font-bold">
         의견과 댓글 {concern.commentCount}
       </h2>
-      {isLoggedIn ? (
-        <CommentForm concernId={concern.id} />
-      ) : (
+      {user.data?.user && <CommentForm concernId={concern.id} />}
+      {user.data?.user === null && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-4">
           <p className="leading-[27px]">댓글은 로그인해야 쓸 수 있어요.</p>
           <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
         </div>
       )}
-      <ul>
-        {concern.comments.map((comment) => (
-          <CommentItem key={comment.id} comment={comment} />
-        ))}
-      </ul>
+      {query.data ? (
+        <ul>
+          {query.data.items.map((comment) => (
+            <CommentItem
+              key={`${comment.type}-${comment.id}`}
+              comment={comment}
+            />
+          ))}
+        </ul>
+      ) : query.isFetching ? (
+        <p role="status" className="py-4 leading-[27px] text-ink-soft">
+          댓글을 불러오는 중이에요.
+        </p>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+          <ErrorText>댓글을 불러오지 못했어요.</ErrorText>
+          <Button variant="light" onClick={() => query.refetch()}>
+            다시 시도하기
+          </Button>
+        </div>
+      )}
     </section>
   );
 }
 
-function CommentItem({ comment }: { comment: Comment }) {
+export function CommentItem({ comment }: { comment: CommentText }) {
   return (
     <li className="flex items-start gap-3.5 border-b border-line py-4">
-      {comment.side && <SideChip side={comment.side} />}
+      {comment.choice && <ChoiceChip choice={comment.choice} />}
       <div className="min-w-0">
-        <p className="text-[15px] leading-6 font-bold">{comment.authorName}</p>
-        <p className="leading-[27px] whitespace-pre-line">{comment.text}</p>
+        <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
+        <p className="leading-[27px] whitespace-pre-line">{comment.body}</p>
       </div>
     </li>
   );
 }
 
 // 흐리게 깔아 두는 가짜 댓글입니다. 진짜 댓글은 여기에 넣지 않습니다.
-const previewComments: Comment[] = [
+const previewComments: CommentText[] = [
   {
-    id: 1,
-    authorName: "익명의 배심원",
-    side: "A",
-    text: "투표하면 배심원들의 의견을 읽을 수 있어요.",
+    nickname: "익명의 배심원",
+    choice: "A",
+    body: "투표하면 배심원들의 의견을 읽을 수 있어요.",
   },
   {
-    id: 2,
-    authorName: "익명의 배심원",
-    side: "NEITHER",
-    text: "다른 생각이 있다면 직접 남길 수도 있어요.",
+    nickname: "익명의 배심원",
+    choice: "NEITHER",
+    body: "다른 생각이 있다면 직접 남길 수도 있어요.",
   },
   {
-    id: 3,
-    authorName: "익명의 배심원",
-    side: "B",
-    text: "먼저 내 생각대로 하나를 골라 보세요.",
+    nickname: "익명의 배심원",
+    choice: "B",
+    body: "먼저 내 생각대로 하나를 골라 보세요.",
   },
 ];
 
-function LockedComments({ concern }: { concern: Concern }) {
+function LockedComments({ concern }: { concern: CaseDetail }) {
+  const now = useNow();
   const hasComments = concern.commentCount > 0;
-  const message = concern.isMine ? (
+  const message = isClosing(concern, now) ? (
+    <p className="font-bold">잠시 뒤에 비율과 댓글이 열려요.</p>
+  ) : concern.viewer.isAuthor ? (
     <p className="font-bold">재판이 끝나면 비율과 댓글이 열려요.</p>
   ) : (
     <>
@@ -102,7 +127,7 @@ function LockedComments({ concern }: { concern: Concern }) {
           preview={
             <ul>
               {previewComments.map((comment) => (
-                <CommentItem key={comment.id} comment={comment} />
+                <CommentItem key={comment.body} comment={comment} />
               ))}
             </ul>
           }
@@ -121,20 +146,20 @@ function LockedComments({ concern }: { concern: Concern }) {
 }
 
 function CommentForm({ concernId }: { concernId: number }) {
+  const queryClient = useQueryClient();
   const [text, setText] = useState("");
-  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
-
-  async function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (text.trim() === "" || status === "saving") return;
-    setStatus("saving");
-    try {
-      await addComment(concernId, text.trim());
+  const save = useMutation({
+    mutationFn: (body: string) => addComment(concernId, body),
+    onSuccess: async () => {
       setText("");
-      setStatus("idle");
-    } catch {
-      setStatus("failed");
-    }
+      await queryClient.invalidateQueries({ queryKey: ["case", concernId] });
+    },
+  });
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (text.trim() === "" || save.isPending) return;
+    save.mutate(text.trim());
   }
 
   return (
@@ -145,19 +170,15 @@ function CommentForm({ concernId }: { concernId: number }) {
         value={text}
         onChange={setText}
         placeholder="한마디 보태기"
-        maxLength={300}
-        error={
-          status === "failed"
-            ? "댓글을 남기지 못했어요. 다시 시도해 주세요."
-            : ""
-        }
+        maxLength={maxLengths.comment}
+        error={save.error?.message}
       />
       <Button
         type="submit"
-        disabled={status === "saving"}
+        disabled={save.isPending}
         className="my-[18px] w-[140px]"
       >
-        {status === "saving" ? "남기는 중" : "댓글 남기기"}
+        {save.isPending ? "남기는 중" : "댓글 남기기"}
       </Button>
     </form>
   );

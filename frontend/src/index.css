@@ -29,13 +29,13 @@
 
   /* 카테고리 칩 */
   --color-love-soft: #ffdde8;
-  --color-love-text: #a31550;
+  --color-love-text: #8e1644;
   --color-friend-soft: #d3f0f3;
-  --color-friend-text: #0b5865;
-  --color-work-soft: #ddf3e1;
-  --color-work-text: #1b6336;
+  --color-friend-text: #0f515c;
+  --color-work-soft: #ddf3dd;
+  --color-work-text: #1c5a28;
   --color-family-soft: #ffedb8;
-  --color-family-text: #714800;
+  --color-family-text: #634500;
 
   --font-sans: "Noto Sans KR Variable", sans-serif;
   --font-stamp: "Nanum Myeongjo", serif; /* 로고와 판결 도장에만 씁니다 */
