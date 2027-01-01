@@ -1,15 +1,15 @@
-// 두 AI 재판관의 이름과 그림입니다.
+// 두 AI 재판관의 이름, 말버릇, 그림입니다.
 export const judges = {
   A: {
-    name: "한책임",
-    motto: "A · 책임이 먼저",
+    name: "A 한책임",
+    line: "책임이 먼저입니다.",
     image: "/judge-a.svg",
-    textColor: "text-side-a-text",
+    nameColor: "bg-side-a",
   },
   B: {
-    name: "유사정",
-    motto: "B · 사정이 먼저",
+    name: "B 유사정",
+    line: "사정이 있었겠죠.",
     image: "/judge-b.svg",
-    textColor: "text-side-b-text",
+    nameColor: "bg-side-b-text",
   },
 };

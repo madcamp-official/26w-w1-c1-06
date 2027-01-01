@@ -1,9 +1,8 @@
-import { judges } from "@/lib/judges";
 import { getStatusText } from "@/lib/trial";
 import type { CaseCard } from "@/lib/types";
 import { ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
-import { JudgeImage } from "./judge";
+import { Court } from "./judge";
 
 // 홈 맨 위의 "오늘의 고민"입니다.
 export function TodayConcern({
@@ -16,42 +15,36 @@ export function TodayConcern({
   const isOpen = concern.status === "OPEN";
 
   return (
-    <section className="bg-linear-to-r from-side-a-soft from-50% to-side-b-soft to-50%">
-      <div className="mx-auto flex max-w-[1160px] items-end justify-center gap-5 px-6">
-        <StandingJudge side="A" />
-
-        <div className="my-9 flex w-full max-w-[560px] flex-col gap-3.5 rounded-[20px] bg-white px-7 py-[26px] shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="leading-[27px] font-bold text-stamp">
-              오늘의 고민
-            </span>
-            <CategoryChip category={concern.category} />
-          </div>
-          <h1 className="text-[28px] leading-[38px] font-bold tracking-[-0.03em] text-balance sm:text-[32px] sm:leading-[43px]">
-            {concern.title}
-          </h1>
-          <p className="line-clamp-4 leading-[27px]">
-            {getFirstSentences(concern.body)}
-          </p>
-          <hr className="border-line" />
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="font-bold">
-              <p className="text-[19px] leading-7">
-                배심원 {concern.voteCount}명 참여{isOpen && " 중"}
-              </p>
-              <p className="text-[15px] leading-6 text-stamp">
-                {getStatusText(concern, now)}
-              </p>
-            </div>
-            <ButtonLink to={`/concerns/${concern.id}`} className="w-40">
-              {isOpen && !concern.voted ? "투표하러 가기" : "결과 보러 가기"}
-            </ButtonLink>
-          </div>
+    <Court>
+      <section className="relative rounded-[16px] border-4 border-ink bg-white px-6 pt-10 pb-6 shadow-hero sm:px-8">
+        <p className="absolute -top-[22px] left-7 -rotate-2 border-4 border-ink bg-stamp px-5 py-1 font-title text-2xl leading-8 text-white">
+          오늘의 고민
+        </p>
+        {/* 제목의 첫 줄만 카테고리 옆에서 줄이 바뀝니다. */}
+        <div className="float-right -mt-4 ml-3">
+          <CategoryChip category={concern.category} />
         </div>
-
-        <StandingJudge side="B" />
-      </div>
-    </section>
+        <h1 className="font-title text-[34px] leading-[44px] sm:text-[42px] sm:leading-[52px]">
+          {concern.title}
+        </h1>
+        <p className="mt-4 line-clamp-4 leading-7">
+          {getFirstSentences(concern.body)}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t-3 border-dashed border-ink pt-4">
+          <div>
+            <p className="text-lg leading-7 font-bold">
+              배심원 {concern.voteCount}명 참여{isOpen && " 중"}
+            </p>
+            <p className="text-[15px] leading-6 font-medium text-ink-soft">
+              {getStatusText(concern, now)}
+            </p>
+          </div>
+          <ButtonLink to={`/concerns/${concern.id}`}>
+            {isOpen && !concern.voted ? "투표하러 가기" : "결과 보러 가기"}
+          </ButtonLink>
+        </div>
+      </section>
+    </Court>
   );
 }
 
@@ -59,19 +52,4 @@ export function TodayConcern({
 function getFirstSentences(body: string): string {
   const match = body.match(/^.+?[.?!](\s.+?[.?!])?(?=\s|$)/);
   return match ? match[0] : body;
-}
-
-// 좁은 화면에서는 숨깁니다.
-function StandingJudge({ side }: { side: "A" | "B" }) {
-  const judge = judges[side];
-
-  return (
-    <div className="hidden w-64 shrink-0 flex-col items-center font-bold lg:flex">
-      <p className={`text-[15px] leading-6 ${judge.textColor}`}>
-        {judge.motto}
-      </p>
-      <p className="mt-2.5 mb-2.5 text-[19px] leading-7">{judge.name}</p>
-      <JudgeImage side={side} width={250} />
-    </div>
-  );
 }

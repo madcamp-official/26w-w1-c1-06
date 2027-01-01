@@ -13,7 +13,7 @@ export function VoteBar({ votes }: { votes: VoteCounts }) {
   const choices: Choice[] = ["A", "NEITHER", "B"];
 
   return (
-    <div className="flex h-4 gap-0.5 overflow-hidden rounded-lg">
+    <div className="flex h-[22px] gap-0.5 overflow-hidden rounded-[7px] border-2 border-ink bg-ink">
       {choices
         .filter((choice) => votes[voteKeys[choice]] > 0)
         .map((choice) => (
@@ -60,7 +60,7 @@ export function LockedJuryBar() {
             <span className="text-side-a-text">A</span>
             <span className="text-side-b-text">B</span>
           </div>
-          <div className="flex h-4 gap-0.5 overflow-hidden rounded-lg">
+          <div className="flex h-[22px] gap-0.5 overflow-hidden rounded-[7px] border-2 border-ink bg-ink">
             <div className="flex-1 bg-side-a" />
             <div className="flex-1 bg-neither" />
             <div className="flex-1 bg-side-b" />

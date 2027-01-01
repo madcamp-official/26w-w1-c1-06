@@ -9,7 +9,7 @@ type Query = Pick<UseQueryResult, "data" | "isFetching" | "refetch">;
 function Block({ className }: { className: string }) {
   return (
     <div
-      className={`rounded-[18px] bg-surface motion-safe:animate-pulse ${className}`}
+      className={`rounded-[14px] border-3 border-line bg-surface motion-safe:animate-pulse ${className}`}
     />
   );
 }
@@ -41,9 +41,9 @@ export function CardsStatus({ query }: { query: Query }) {
   return (
     <>
       <LoadingText />
-      <div className="grid gap-x-[19px] gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3, 4, 5, 6].map((number) => (
-          <Block key={number} className="h-[216px]" />
+          <Block key={number} className="h-[226px]" />
         ))}
       </div>
     </>

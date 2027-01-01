@@ -7,13 +7,13 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorText, Field } from "./field";
 
 const selectedStyles: Record<Choice, string> = {
-  A: "border-side-a bg-side-a-soft",
-  B: "border-side-b bg-side-b-soft",
-  NEITHER: "border-ink bg-neither-soft",
+  A: "bg-side-a-soft",
+  B: "bg-side-b-soft",
+  NEITHER: "bg-neither-soft",
 };
 
 const choiceStyle =
-  "rounded-[13px] border-2 px-4 py-3.5 leading-[27px] font-bold";
+  "rounded-[10px] border-2 border-ink px-4 py-3.5 leading-[27px] font-bold";
 
 type Options = Pick<CaseDetail, "optionA" | "optionB">;
 
@@ -35,7 +35,7 @@ export function VotePreview({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <h2 className="text-[19px] leading-7 font-bold">
+      <h2 className="font-title text-2xl leading-8">
         배심원님, 누구 말이 맞아요?
       </h2>
       <div
@@ -44,7 +44,7 @@ export function VotePreview({
         className="flex flex-col gap-[9px] opacity-45 select-none"
       >
         {getChoices(concern).map((choice) => (
-          <div key={choice.value} className={`border-line ${choiceStyle}`}>
+          <div key={choice.value} className={choiceStyle}>
             {choice.label}
           </div>
         ))}
@@ -78,7 +78,7 @@ export function ChoiceFields({
   return (
     <>
       <fieldset className="flex flex-col gap-[9px]">
-        <legend className="mb-3 text-[19px] leading-7 font-bold">
+        <legend className="mb-3 font-title text-2xl leading-8">
           {isNeither ? "그럼 어떻게 하면 좋을까요?" : title}
         </legend>
         {isNeither && (
@@ -92,7 +92,7 @@ export function ChoiceFields({
             className={`cursor-pointer ${choiceStyle} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-side-a ${
               choice === value
                 ? selectedStyles[value]
-                : "border-line bg-white hover:border-line-strong"
+                : "bg-white hover:bg-surface"
             }`}
           >
             <input

@@ -1,16 +1,8 @@
-import { judges } from "@/lib/judges";
-import { JudgeImage } from "./judge";
+import { JudgeImage, JudgeLine, JudgeName } from "./judge";
 
-const styles = {
-  A: { border: "border-side-a-soft", top: "bg-side-a-soft", text: "" },
-  B: {
-    border: "border-side-b-soft",
-    top: "flex-row-reverse bg-side-b-soft",
-    text: "text-right",
-  },
-};
+const colors = { A: "bg-side-a-soft", B: "bg-side-b-soft" };
 
-// 재판관 한 명의 판결 카드입니다. A는 그림이 오른쪽, B는 왼쪽에 있습니다.
+// 재판관 한 명의 판결 카드입니다.
 export function JudgeCard({
   side,
   option,
@@ -20,23 +12,18 @@ export function JudgeCard({
   option: string;
   opinion: string;
 }) {
-  const judge = judges[side];
-  const style = styles[side];
-
   return (
-    <section
-      className={`overflow-hidden rounded-[18px] border-2 bg-white ${style.border}`}
-    >
+    <section className="overflow-hidden rounded-[14px] border-3 border-ink bg-white shadow-card">
       <div
-        className={`flex items-end justify-between gap-2 px-5 pt-4 ${style.top}`}
+        className={`flex flex-col items-center gap-4 border-b-3 border-ink pt-4 ${colors[side]}`}
       >
-        <div className={`min-w-0 pb-[18px] font-bold ${style.text}`}>
-          <p className={`text-[15px] leading-6 ${judge.textColor}`}>
-            {judge.motto}
-          </p>
-          <p className="text-[19px] leading-7">{judge.name}</p>
+        <JudgeLine side={side} />
+        <div className="relative">
+          <JudgeImage side={side} width={160} />
+          <div className="absolute inset-x-0 bottom-2 flex justify-center">
+            <JudgeName side={side} />
+          </div>
         </div>
-        <JudgeImage side={side} width={150} />
       </div>
       <div className="flex flex-col gap-2 px-[22px] py-5">
         <h3 className="text-[19px] leading-7 font-bold">{option}</h3>

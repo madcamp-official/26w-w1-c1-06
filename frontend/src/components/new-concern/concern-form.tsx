@@ -66,7 +66,7 @@ export function ConcernForm({
         <PageTitle>고민 접수</PageTitle>
 
         {isRestored && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-3.5 leading-[27px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[14px] border-3 border-ink bg-surface px-5 py-3.5 leading-[27px]">
             <p>쓰던 내용을 불러왔어요.</p>
             <button
               type="button"
@@ -133,7 +133,7 @@ export function ConcernForm({
           </p>
         </div>
         <div className="grid gap-3.5 sm:grid-cols-2">
-          <div className="rounded-2xl bg-side-a-soft p-[18px]">
+          <div className="rounded-[14px] border-3 border-ink bg-side-a-soft p-[18px]">
             <Field
               label="선택지 A (안 써도 돼요)"
               rows={2}
@@ -143,7 +143,7 @@ export function ConcernForm({
               maxLength={maxLengths.option}
             />
           </div>
-          <div className="rounded-2xl bg-side-b-soft p-[18px]">
+          <div className="rounded-[14px] border-3 border-ink bg-side-b-soft p-[18px]">
             <Field
               label="선택지 B (안 써도 돼요)"
               rows={2}
@@ -166,8 +166,8 @@ export function ConcernForm({
         </Button>
       </form>
 
-      <aside className="flex flex-col gap-3 rounded-2xl bg-surface p-[22px] text-[15px] leading-6">
-        <h2 className="text-[19px] leading-7 font-bold">
+      <aside className="flex flex-col gap-3 rounded-[14px] border-3 border-ink bg-surface p-[22px] text-[15px] leading-6">
+        <h2 className="font-title text-2xl leading-8">
           접수하면 이렇게 돼요
         </h2>
         <p>

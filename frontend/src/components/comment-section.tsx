@@ -14,6 +14,7 @@ import { Button, ButtonLink } from "./button";
 import { ChoiceChip } from "./chip";
 import { ErrorText, Field } from "./field";
 import { Locked } from "./locked";
+import { SectionTitle } from "./page-main";
 
 // 화면에 보이는 부분
 type CommentText = Pick<CaseComment, "nickname" | "choice" | "body">;
@@ -33,12 +34,10 @@ export function CommentSection({
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <h2 className="text-2xl leading-[34px] font-bold">
-        의견과 댓글 {concern.commentCount}
-      </h2>
+      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
       {user.data?.user && <CommentForm concernId={concern.id} />}
       {user.data?.user === null && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
           <p className="leading-[27px]">댓글은 로그인해야 쓸 수 있어요.</p>
           <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
         </div>
@@ -70,7 +69,7 @@ export function CommentSection({
 
 export function CommentItem({ comment }: { comment: CommentText }) {
   return (
-    <li className="flex items-start gap-3.5 border-b border-line py-4">
+    <li className="flex items-start gap-3.5 border-b-2 border-ink py-4">
       {comment.choice && <ChoiceChip choice={comment.choice} />}
       <div className="min-w-0">
         <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
@@ -119,9 +118,7 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <h2 className="text-2xl leading-[34px] font-bold">
-        의견과 댓글 {concern.commentCount}
-      </h2>
+      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
       {hasComments ? (
         <Locked
           preview={
@@ -132,12 +129,12 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
             </ul>
           }
         >
-          <div className="rounded-2xl bg-white px-6 py-4 leading-[27px] shadow-card">
+          <div className="rounded-[14px] border-3 border-ink bg-white px-6 py-4 leading-[27px] shadow-card">
             {message}
           </div>
         </Locked>
       ) : (
-        <div className="rounded-2xl bg-surface px-5 py-[30px] text-center leading-[27px]">
+        <div className="rounded-[14px] border-3 border-ink bg-surface px-5 py-[30px] text-center leading-[27px]">
           {message}
         </div>
       )}

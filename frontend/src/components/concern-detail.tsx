@@ -12,7 +12,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { JudgeCard } from "./judge-card";
 import { JuryPanel } from "./jury-panel";
 import { NoticeCard } from "./notice-card";
-import { PageMain, PageTitle } from "./page-main";
+import { PageMain, PageTitle, SectionTitle } from "./page-main";
 import { PageStatus } from "./page-status";
 import { Stamp } from "./stamp";
 
@@ -37,7 +37,7 @@ export function ConcernDetail({ id }: { id: number }) {
 
   return (
     <PageMain>
-      <div className="grid gap-x-9 gap-y-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <article className="flex min-w-0 flex-col gap-4">
           <Link
             to={
@@ -67,10 +67,10 @@ export function ConcernDetail({ id }: { id: number }) {
             />
           )}
 
-          <h2 className="pt-2 text-2xl leading-[34px] font-bold">
-            두 재판관의 판결
-          </h2>
-          <div className="grid gap-[18px] sm:grid-cols-2">
+          <div className="pt-3">
+            <SectionTitle>두 재판관의 판결</SectionTitle>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
             <JudgeCard
               side="A"
               option={concern.optionA}
@@ -84,7 +84,7 @@ export function ConcernDetail({ id }: { id: number }) {
           </div>
         </article>
 
-        <aside className="flex flex-col gap-4 lg:row-span-2">
+        <aside className="flex flex-col gap-6 lg:row-span-2">
           <JuryPanel concern={concern} now={now} />
           {concern.viewer.isAuthor && <DeleteButton id={id} />}
         </aside>
@@ -137,12 +137,12 @@ function FinalDecision({
       : [];
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] border-2 border-stamp px-6 py-[26px]">
+    <section className="flex flex-wrap items-center justify-between gap-5 rounded-[14px] border-3 border-ink bg-white px-6 py-[26px] shadow-card">
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-1.5">
         <h2 className="text-[15px] leading-6 font-bold text-stamp">
           배심원 최종 결정
         </h2>
-        <p className="text-2xl leading-[34px] font-bold">{concern.decision}</p>
+        <p className="font-title text-[32px] leading-10">{concern.decision}</p>
         <p className="leading-[27px]">
           배심원 {concern.voteCount}명 중 {votes[voteKeys[result]]}명이{" "}
           {resultTexts[result]} 골랐어요.

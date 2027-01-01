@@ -20,10 +20,10 @@ export function Pills<T extends string>({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(option.value)}
-            className={`rounded-full border px-[17px] py-2 leading-[27px] ${
+            className={`rounded-full border-2 border-ink px-4 py-[7px] leading-[27px] ${
               isSelected
-                ? "border-ink bg-ink font-bold text-white"
-                : "border-line bg-white font-medium hover:bg-surface"
+                ? "bg-ink font-bold text-white"
+                : "bg-white font-medium hover:bg-surface"
             }`}
           >
             {option.label}

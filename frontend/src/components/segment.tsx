@@ -14,7 +14,7 @@ export function Segment<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="inline-flex rounded-[13px] bg-neither-soft p-1"
+      className="inline-flex overflow-hidden rounded-[12px] border-3 border-ink bg-ink"
     >
       {options.map((option) => {
         const isSelected = option.value === selected;
@@ -24,10 +24,10 @@ export function Segment<T extends string>({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(option.value)}
-            className={`min-h-10 rounded-[10px] px-[15px] text-[15px] whitespace-nowrap ${
+            className={`min-h-10 px-[15px] text-[15px] whitespace-nowrap ${
               isSelected
-                ? "bg-white font-bold shadow-[0_1px_4px_rgb(23_24_28/0.16)]"
-                : "font-medium"
+                ? "bg-ink font-bold text-white"
+                : "bg-white font-medium hover:bg-surface"
             }`}
           >
             {option.label}
