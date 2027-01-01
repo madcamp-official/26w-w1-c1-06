@@ -1,0 +1,188 @@
+"use client";
+
+import { useState } from "react";
+import type { Category } from "@/lib/concerns";
+import { Button } from "../button";
+import { CategoryChip, Chip } from "../chip";
+import { Field } from "../field";
+import { PageTitle } from "../page-main";
+
+export type DraftOption = { text: string; isFromAi: boolean };
+
+// 누가 선택지를 썼는지에 따라 제목과 설명이 달라집니다.
+function getHeading(a: DraftOption, b: DraftOption) {
+  if (a.isFromAi && b.isFromAi) {
+    return {
+      title: "AI가 선택지를 제안했어요",
+      description:
+        "고민을 읽고 두 입장으로 나눠 봤어요. 내 생각과 다르면 수정해 주세요.",
+    };
+  }
+  if (a.isFromAi || b.isFromAi) {
+    return {
+      title: `선택지 ${a.isFromAi ? "A" : "B"}는 AI가 제안했어요`,
+      description:
+        "비워 둔 칸을 AI가 채웠어요. 내 생각과 다르면 수정해 주세요.",
+    };
+  }
+  return {
+    title: "이 선택지로 재판을 열까요?",
+    description: "재판이 시작되기 전에 마지막으로 확인해 주세요.",
+  };
+}
+
+export function ConfirmOptions({
+  category,
+  title,
+  initialA,
+  initialB,
+  onBack,
+  onOpen,
+}: {
+  category: Category;
+  title: string;
+  initialA: DraftOption;
+  initialB: DraftOption;
+  onBack: (a: DraftOption, b: DraftOption) => void;
+  onOpen: (a: DraftOption, b: DraftOption) => void;
+}) {
+  const [a, setA] = useState(initialA);
+  const [b, setB] = useState(initialB);
+  const [editing, setEditing] = useState<"A" | "B" | null>(null);
+  // 수정해도 제목은 처음 그대로 둡니다.
+  const heading = getHeading(initialA, initialB);
+
+  return (
+    <>
+      <PageTitle>{heading.title}</PageTitle>
+      <p className="leading-[27px] text-ink-soft">{heading.description}</p>
+
+      <div className="flex items-center gap-3 rounded-2xl bg-surface px-5 py-4">
+        <CategoryChip category={category} />
+        <p className="leading-[27px] font-bold">{title}</p>
+      </div>
+
+      <div className="grid gap-[18px] md:grid-cols-2">
+        <OptionCard
+          side="A"
+          option={a}
+          isEditing={editing === "A"}
+          onEdit={() => setEditing("A")}
+          onSave={(option) => {
+            setA(option);
+            setEditing(null);
+          }}
+        />
+        <OptionCard
+          side="B"
+          option={b}
+          isEditing={editing === "B"}
+          onEdit={() => setEditing("B")}
+          onSave={(option) => {
+            setB(option);
+            setEditing(null);
+          }}
+        />
+      </div>
+
+      <div className="flex gap-2.5">
+        <Button
+          className="w-[180px]"
+          disabled={editing !== null}
+          onClick={() => onOpen(a, b)}
+        >
+          재판 열기
+        </Button>
+        <Button
+          variant="light"
+          className="w-[120px]"
+          onClick={() => onBack(a, b)}
+        >
+          이전
+        </Button>
+      </div>
+    </>
+  );
+}
+
+const cardStyles = {
+  A: { box: "bg-side-a-soft", label: "text-side-a-text" },
+  B: { box: "bg-side-b-soft", label: "text-side-b-text" },
+};
+
+function OptionCard({
+  side,
+  option,
+  isEditing,
+  onEdit,
+  onSave,
+}: {
+  side: "A" | "B";
+  option: DraftOption;
+  isEditing: boolean;
+  onEdit: () => void;
+  onSave: (option: DraftOption) => void;
+}) {
+  const [text, setText] = useState(option.text);
+  const style = cardStyles[side];
+
+  function handleSave(event: React.FormEvent) {
+    event.preventDefault();
+    const newText = text.trim();
+    if (newText === "") return;
+    // AI 제안을 고치면 직접 쓴 선택지가 됩니다.
+    onSave(newText === option.text ? option : { text: newText, isFromAi: false });
+  }
+
+  return (
+    <section
+      className={`flex flex-col gap-3.5 rounded-[18px] px-6 py-[22px] ${style.box}`}
+    >
+      <div className="flex items-center justify-between">
+        <h2 className={`leading-[27px] font-bold ${style.label}`}>
+          선택지 {side}
+        </h2>
+        {option.isFromAi ? (
+          <Chip>AI 제안</Chip>
+        ) : (
+          <Chip className="bg-white text-ink">직접 작성</Chip>
+        )}
+      </div>
+
+      {isEditing ? (
+        <form onSubmit={handleSave} className="flex flex-col gap-3.5">
+          <Field
+            label={`선택지 ${side}`}
+            hideLabel
+            value={text}
+            onChange={setText}
+            maxLength={40}
+          />
+          <Button
+            type="submit"
+            disabled={text.trim() === ""}
+            className="w-[120px] self-end"
+          >
+            저장하기
+          </Button>
+        </form>
+      ) : (
+        <>
+          <p className="flex-1 text-2xl leading-[34px] font-bold">
+            {option.text}
+          </p>
+          <Button
+            variant="light"
+            className="w-[120px] self-end"
+            onClick={() => {
+              setText(option.text);
+              onEdit();
+            }}
+          >
+            수정하기
+          </Button>
+        </>
+      )}
+    </section>
+  );
+}
