@@ -26,7 +26,6 @@ export const caseCategory = pgEnum('case_category', [
 export const draftStatus = pgEnum('draft_status', ['NEED_MORE', 'READY']);
 export const caseStatus = pgEnum('case_status', ['OPEN', 'CLOSED', 'DEFERRED']);
 export const voteChoice = pgEnum('vote_choice', ['A', 'B', 'NEITHER']);
-export const verdictSide = pgEnum('verdict_side', ['A', 'B']);
 
 // 여러 테이블에서 똑같이 쓰는 열
 const id = () => integer().primaryKey().generatedAlwaysAsIdentity();
@@ -82,6 +81,8 @@ export const cases = pgTable(
     body: varchar({ length: 1400 }).notNull(),
     optionA: varchar('option_a', { length: 40 }).notNull(),
     optionB: varchar('option_b', { length: 40 }).notNull(),
+    verdictA: text('verdict_a').notNull(), // A를 편드는 한책임의 판결문
+    verdictB: text('verdict_b').notNull(), // B를 편드는 유사정의 판결문
     status: caseStatus().notNull().default('OPEN'),
     result: voteChoice(), // 1위 선택지. CLOSED일 때만 값이 있습니다.
     decision: varchar({ length: 40 }), // 화면에 보이는 최종 결정. CLOSED일 때만 값이 있습니다.
@@ -123,19 +124,6 @@ const caseId = () =>
   integer('case_id')
     .notNull()
     .references(() => cases.id, { onDelete: 'cascade' });
-
-// 재판관 판결문. 고민마다 A(한책임)와 B(유사정) 한 편씩입니다.
-export const verdicts = pgTable(
-  'verdicts',
-  {
-    id: id(),
-    caseId: caseId(),
-    side: verdictSide().notNull(),
-    body: text().notNull(),
-    createdAt: time('created_at'),
-  },
-  (t) => [unique('verdicts_case_side_key').on(t.caseId, t.side)],
-);
 
 // 투표. 고민당 한 번이고, 의견은 "둘 다 아니다"에만 있습니다.
 export const votes = pgTable(
