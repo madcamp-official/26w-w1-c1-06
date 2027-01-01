@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Category } from "@/lib/concerns";
 import { Button } from "../button";
 import { CategoryChip, Chip } from "../chip";
-import { Field } from "../field";
+import { ErrorText, Field } from "../field";
 import { PageTitle } from "../page-main";
 
 export type DraftOption = { text: string; isFromAi: boolean };
@@ -36,6 +36,8 @@ export function ConfirmOptions({
   initialB,
   onBack,
   onOpen,
+  isOpening,
+  error,
 }: {
   category: Category;
   title: string;
@@ -43,6 +45,8 @@ export function ConfirmOptions({
   initialB: DraftOption;
   onBack: (a: DraftOption, b: DraftOption) => void;
   onOpen: (a: DraftOption, b: DraftOption) => void;
+  isOpening: boolean;
+  error: string;
 }) {
   const [a, setA] = useState(initialA);
   const [b, setB] = useState(initialB);
@@ -83,17 +87,19 @@ export function ConfirmOptions({
         />
       </div>
 
+      {error && <ErrorText>{error}</ErrorText>}
       <div className="flex gap-2.5">
         <Button
           className="w-[180px]"
-          disabled={editing !== null}
+          disabled={editing !== null || isOpening}
           onClick={() => onOpen(a, b)}
         >
-          재판 열기
+          {isOpening ? "여는 중" : "재판 열기"}
         </Button>
         <Button
           variant="light"
           className="w-[120px]"
+          disabled={isOpening}
           onClick={() => onBack(a, b)}
         >
           이전

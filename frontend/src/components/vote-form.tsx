@@ -57,17 +57,24 @@ export function VoteForm({ concern }: { concern: Concern }) {
   const [side, setSide] = useState<Side | null>(null);
   const [opinion, setOpinion] = useState("");
   const [showError, setShowError] = useState(false);
+  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
 
   const isNeither = side === "NEITHER";
   const needsOpinion = isNeither && opinion.trim() === "";
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!side) {
       setShowError(true);
       return;
     }
-    vote(concern.id, side, opinion.trim());
+    setStatus("saving");
+    try {
+      await vote(concern.id, side, opinion.trim());
+      setStatus("idle");
+    } catch {
+      setStatus("failed");
+    }
   }
 
   return (
@@ -116,9 +123,16 @@ export function VoteForm({ concern }: { concern: Concern }) {
         />
       )}
       {showError && !side && <ErrorText>하나를 골라 주세요.</ErrorText>}
+      {status === "failed" && (
+        <ErrorText>투표하지 못했어요. 다시 시도해 주세요.</ErrorText>
+      )}
 
-      <Button type="submit" disabled={needsOpinion}>
-        {needsOpinion ? "의견을 적어 주세요" : "투표하기"}
+      <Button type="submit" disabled={needsOpinion || status === "saving"}>
+        {needsOpinion
+          ? "의견을 적어 주세요"
+          : status === "saving"
+            ? "투표하는 중"
+            : "투표하기"}
       </Button>
       <p className="text-sm leading-[22px] text-ink-soft">
         한 번 투표하면 바꿀 수 없어요.

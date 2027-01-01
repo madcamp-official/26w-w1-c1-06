@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { ConcernCardGrid } from "@/components/concern-card";
 import { PageMain, PageTitle } from "@/components/page-main";
+import { LoadFailed, LoadingCards } from "@/components/page-status";
 import { Pills } from "@/components/pills";
 import { Tabs } from "@/components/tabs";
 import { categories, categoryLabels, type Category } from "@/lib/concerns";
@@ -30,14 +31,6 @@ export function ConcernListPage() {
   const tab: Tab = searchParams.get("tab") === "ended" ? "ended" : "open";
   const store = useStore();
 
-  const concerns = sortByVotes(
-    store.concerns.filter(
-      (concern) =>
-        (getStatus(concern, store.now) === "open") === (tab === "open") &&
-        (filter === "전체" || concern.category === filter),
-    ),
-  );
-
   return (
     <PageMain>
       <PageTitle>고민 목록</PageTitle>
@@ -59,15 +52,26 @@ export function ConcernListPage() {
         onSelect={setFilter}
       />
       <p className="text-[15px] leading-6 font-bold">투표수 많은 순</p>
-      <ConcernCardGrid
-        concerns={concerns}
-        now={store.now}
-        emptyText={
-          tab === "open"
-            ? "지금 재판 중인 고민이 없어요."
-            : "아직 끝난 재판이 없어요."
-        }
-      />
+      {store.status === "loading" && <LoadingCards />}
+      {store.status === "failed" && <LoadFailed />}
+      {store.status === "ready" && (
+        <ConcernCardGrid
+          concerns={sortByVotes(
+            store.concerns.filter(
+              (concern) =>
+                (getStatus(concern, store.now) === "open") ===
+                  (tab === "open") &&
+                (filter === "전체" || concern.category === filter),
+            ),
+          )}
+          now={store.now}
+          emptyText={
+            tab === "open"
+              ? "지금 재판 중인 고민이 없어요."
+              : "아직 끝난 재판이 없어요."
+          }
+        />
+      )}
     </PageMain>
   );
 }

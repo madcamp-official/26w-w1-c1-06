@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ConcernCardGrid } from "@/components/concern-card";
 import { LoginBox } from "@/components/login-box";
 import { PageMain, PageTitle } from "@/components/page-main";
+import { PageStatus } from "@/components/page-status";
 import { Pills } from "@/components/pills";
 import { useStore } from "@/lib/store";
 
@@ -16,6 +17,7 @@ const tabs: { value: Tab; label: string }[] = [
 export function MyPage() {
   const [tab, setTab] = useState<Tab>("written");
   const store = useStore();
+  if (store.status !== "ready") return <PageStatus status={store.status} />;
   if (!store.isLoggedIn) return <LoginBox next="/my" />;
 
   // 재판 중인 고민이 먼저, 그다음 최근에 끝난 순서로 보여 줍니다.

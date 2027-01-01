@@ -23,11 +23,13 @@ export function ConcernForm({
   onChange,
   onSubmit,
   isChecking,
+  error,
 }: {
   draft: ConcernDraft;
   onChange: (draft: ConcernDraft) => void;
   onSubmit: () => void;
   isChecking: boolean;
+  error: string;
 }) {
   const [showErrors, setShowErrors] = useState(false);
 
@@ -105,6 +107,7 @@ export function ConcernForm({
           </div>
         </div>
 
+        {error && <ErrorText>{error}</ErrorText>}
         <Button type="submit" disabled={isChecking} className="w-[180px]">
           {isChecking ? "확인하는 중" : "고민 접수하기"}
         </Button>

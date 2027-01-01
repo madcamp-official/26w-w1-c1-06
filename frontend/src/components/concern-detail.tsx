@@ -9,10 +9,12 @@ import { JudgeCard } from "./judge-card";
 import { JuryPanel } from "./jury-panel";
 import { NoticeCard } from "./notice-card";
 import { PageMain, PageTitle } from "./page-main";
+import { PageStatus } from "./page-status";
 import { Stamp } from "./stamp";
 
 export function ConcernDetail({ id }: { id: number }) {
   const store = useStore();
+  if (store.status !== "ready") return <PageStatus status={store.status} />;
 
   const found = store.concerns.find((concern) => concern.id === id);
   if (!found) {
