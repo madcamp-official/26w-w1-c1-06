@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Concern, Side } from "@/lib/concerns";
 import { vote } from "@/lib/store";
 import { Button, ButtonLink } from "./button";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorText, Field } from "./field";
 
 const selectedStyles: Record<Side, string> = {
@@ -57,21 +58,30 @@ export function VoteForm({ concern }: { concern: Concern }) {
   const [side, setSide] = useState<Side | null>(null);
   const [opinion, setOpinion] = useState("");
   const [showError, setShowError] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
 
   const isNeither = side === "NEITHER";
   const needsOpinion = isNeither && opinion.trim() === "";
 
-  async function handleSubmit(event: React.FormEvent) {
+  const choice = getChoices(concern).find(({ value }) => value === side);
+
+  function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!side) {
       setShowError(true);
       return;
     }
+    setStatus("idle");
+    setIsConfirming(true);
+  }
+
+  // 성공하면 배심원석이 결과 카드로 바뀌면서 확인 창도 함께 사라집니다.
+  async function handleConfirm() {
+    if (!side) return;
     setStatus("saving");
     try {
       await vote(concern.id, side, opinion.trim());
-      setStatus("idle");
     } catch {
       setStatus("failed");
     }
@@ -123,20 +133,39 @@ export function VoteForm({ concern }: { concern: Concern }) {
         />
       )}
       {showError && !side && <ErrorText>하나를 골라 주세요.</ErrorText>}
-      {status === "failed" && (
-        <ErrorText>투표하지 못했어요. 다시 시도해 주세요.</ErrorText>
-      )}
 
-      <Button type="submit" disabled={needsOpinion || status === "saving"}>
-        {needsOpinion
-          ? "의견을 적어 주세요"
-          : status === "saving"
-            ? "투표하는 중"
-            : "투표하기"}
+      <Button type="submit" disabled={needsOpinion}>
+        {needsOpinion ? "의견을 적어 주세요" : "투표하기"}
       </Button>
       <p className="text-sm leading-[22px] text-ink-soft">
         한 번 투표하면 바꿀 수 없어요.
       </p>
+
+      {isConfirming && choice && (
+        <ConfirmDialog
+          title="이대로 투표할까요?"
+          description="투표한 뒤에는 바꿀 수 없어요."
+          cancelText="다시 고르기"
+          confirmText={status === "saving" ? "투표하는 중" : "투표하기"}
+          onCancel={() => setIsConfirming(false)}
+          onConfirm={handleConfirm}
+          isBusy={status === "saving"}
+          error={
+            status === "failed"
+              ? "투표하지 못했어요. 다시 시도해 주세요."
+              : ""
+          }
+        >
+          <div className={`${choiceStyle} ${selectedStyles[choice.value]}`}>
+            <p>{choice.label}</p>
+            {isNeither && (
+              <p className="font-normal whitespace-pre-line">
+                {opinion.trim()}
+              </p>
+            )}
+          </div>
+        </ConfirmDialog>
+      )}
     </form>
   );
 }
