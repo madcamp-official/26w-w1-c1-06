@@ -37,12 +37,10 @@
   --color-family-soft: #ffedb8;
   --color-family-text: #714800;
 
-  --shadow-card: 0 14px 36px rgb(20 23 28 / 0.1);
-}
+  --font-sans: "Noto Sans KR Variable", sans-serif;
+  --font-stamp: "Nanum Myeongjo", serif; /* 로고와 판결 도장에만 씁니다 */
 
-@theme inline {
-  --font-sans: var(--font-noto-sans-kr), sans-serif;
-  --font-stamp: var(--font-nanum-myeongjo), serif;
+  --shadow-card: 0 14px 36px rgb(20 23 28 / 0.1);
 }
 
 @layer base {

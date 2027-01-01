@@ -54,3 +54,8 @@ DerivedDataCache/
 
 # Godot
 .godot/
+
+# 예전 구성(Next.js, Prisma)이 만든 파일. 남아 있으면 지워도 됩니다.
+/frontend/.next/
+/frontend/next-env.d.ts
+/backend/src/generated/

@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import {
   ConcernForm,
   type ConcernDraft,
@@ -33,14 +31,13 @@ const emptyDraft: ConcernDraft = {
 };
 
 // 고민 접수 화면 (주소: /concerns/new)
-export default function NewConcernPage() {
-  const router = useRouter();
+export function NewConcernPage() {
+  const navigate = useNavigate();
   const store = useStore();
   const [draft, setDraft] = useState(emptyDraft);
   const [step, setStep] = useState<Step>({ name: "form" });
   const [isChecking, setIsChecking] = useState(false);
 
-  if (!store) return null;
   if (!store.isLoggedIn) return <LoginBox next="/concerns/new" />;
 
   function goTo(next: Step) {
@@ -93,7 +90,7 @@ export default function NewConcernPage() {
       optionA: a.text,
       optionB: b.text,
     });
-    router.push(`/concerns/${id}`);
+    navigate(`/concerns/${id}`);
   }
 
   return (

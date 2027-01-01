@@ -1,9 +1,10 @@
 import type { Concern } from "@/lib/concerns";
+import { judges } from "@/lib/judges";
 import { formatTimeLeft } from "@/lib/time";
 import { countVotes } from "@/lib/trial";
 import { ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
-import { JudgeImage, judges } from "./judge";
+import { JudgeImage } from "./judge";
 
 // 홈 맨 위의 "오늘의 고민"입니다.
 export function TodayConcern({
@@ -39,7 +40,7 @@ export function TodayConcern({
                 {formatTimeLeft(concern.endsAt, now)}
               </p>
             </div>
-            <ButtonLink href={`/concerns/${concern.id}`} className="w-40">
+            <ButtonLink to={`/concerns/${concern.id}`} className="w-40">
               투표하러 가기
             </ButtonLink>
           </div>

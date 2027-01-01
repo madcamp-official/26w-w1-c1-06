@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "react-router";
 import type { Concern } from "@/lib/concerns";
 import { formatTimeLeft } from "@/lib/time";
 import { countVotes } from "@/lib/trial";
@@ -17,7 +17,7 @@ export function RankingRow({
   return (
     <li className="border-b border-line">
       <Link
-        href={`/concerns/${concern.id}`}
+        to={`/concerns/${concern.id}`}
         className="flex items-center gap-3 px-2 py-3.5 hover:bg-surface sm:gap-4"
       >
         <span

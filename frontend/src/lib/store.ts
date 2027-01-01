@@ -1,5 +1,3 @@
-"use client";
-
 // 백엔드가 생기기 전까지 쓰는 가짜 서버입니다.
 // 데이터를 브라우저(localStorage)에 저장해서 새로고침해도 남고, 하루가 지나면 처음 상태로 돌아갑니다.
 // API가 생기면 아래 함수들 안을 API 호출로 바꾸면 됩니다.
@@ -29,9 +27,9 @@ const STORAGE_KEY = "concern-court";
 let store: Store | null = null;
 const listeners = new Set<() => void>();
 
-// 화면에서 데이터를 읽을 때 씁니다. 브라우저에서 준비되기 전에는 null입니다.
-export function useStore(): Store | null {
-  return useSyncExternalStore(subscribe, getStore, () => null);
+// 화면에서 데이터를 읽을 때 씁니다. 데이터가 바뀌면 화면도 다시 그려집니다.
+export function useStore(): Store {
+  return useSyncExternalStore(subscribe, getStore);
 }
 
 export function login() {

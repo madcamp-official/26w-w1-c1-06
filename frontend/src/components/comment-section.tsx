@@ -1,6 +1,4 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 import { useState } from "react";
 import type { Comment, Concern } from "@/lib/concerns";
 import { addComment } from "@/lib/store";
@@ -19,7 +17,7 @@ export function CommentSection({
   isOpen: boolean;
   isLoggedIn: boolean;
 }) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
 
   if (isOpen && !concern.myVote) return <LockedComments concern={concern} />;
 
@@ -33,7 +31,7 @@ export function CommentSection({
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-4">
           <p className="leading-[27px]">댓글은 로그인해야 쓸 수 있어요.</p>
-          <ButtonLink href={`/login?next=${pathname}`}>로그인하기</ButtonLink>
+          <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
         </div>
       )}
       <ul>

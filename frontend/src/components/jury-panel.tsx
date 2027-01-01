@@ -1,6 +1,4 @@
-"use client";
-
-import { usePathname } from "next/navigation";
+import { useLocation } from "react-router";
 import { useState } from "react";
 import type { Concern } from "@/lib/concerns";
 import { formatTimeLeft } from "@/lib/time";
@@ -21,7 +19,7 @@ export function JuryPanel({
   now: number;
   isLoggedIn: boolean;
 }) {
-  const pathname = usePathname();
+  const { pathname } = useLocation();
   const [isVoting, setIsVoting] = useState(false);
 
   const status = getStatus(concern, now);

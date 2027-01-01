@@ -1,12 +1,10 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useNavigate } from "react-router";
 import { login } from "@/lib/store";
 import { Button, ButtonLink } from "./button";
 
 // next: 로그인한 뒤에 갈 주소
 export function LoginBox({ next }: { next: string }) {
-  const router = useRouter();
+  const navigate = useNavigate();
 
   return (
     <main className="px-6 py-16 md:py-[110px]">
@@ -21,12 +19,12 @@ export function LoginBox({ next }: { next: string }) {
         <Button
           onClick={() => {
             login();
-            router.push(next);
+            navigate(next);
           }}
         >
           Google로 계속하기
         </Button>
-        <ButtonLink href="/" variant="light">
+        <ButtonLink to="/" variant="light">
           구경만 할게요
         </ButtonLink>
       </div>

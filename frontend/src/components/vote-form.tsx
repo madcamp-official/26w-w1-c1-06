@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import type { Concern, Side } from "@/lib/concerns";
 import { vote } from "@/lib/store";
@@ -47,7 +45,7 @@ export function VotePreview({
           </div>
         ))}
       </div>
-      <ButtonLink href={loginHref}>로그인하고 투표하기</ButtonLink>
+      <ButtonLink to={loginHref}>로그인하고 투표하기</ButtonLink>
       <p className="text-sm leading-[22px] text-ink-soft">
         로그인하면 바로 투표할 수 있어요.
       </p>

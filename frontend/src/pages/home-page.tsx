@@ -1,5 +1,3 @@
-"use client";
-
 import { ButtonLink } from "@/components/button";
 import { RankingRow } from "@/components/ranking-row";
 import { TodayConcern } from "@/components/today-concern";
@@ -7,9 +5,8 @@ import { useStore } from "@/lib/store";
 import { getStatus, sortByVotes } from "@/lib/trial";
 
 // 홈 화면 (주소: /)
-export default function HomePage() {
+export function HomePage() {
   const store = useStore();
-  if (!store) return null;
 
   const { now } = store;
   const top10 = sortByVotes(
@@ -37,7 +34,7 @@ export default function HomePage() {
           ))}
         </ol>
         <div className="mt-[26px] mb-5 flex justify-center">
-          <ButtonLink href="/concerns" variant="light" className="w-[180px]">
+          <ButtonLink to="/concerns" variant="light" className="w-[180px]">
             고민 모두 보기
           </ButtonLink>
         </div>

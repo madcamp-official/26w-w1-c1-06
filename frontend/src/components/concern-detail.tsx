@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "react-router";
 import type { Concern } from "@/lib/concerns";
 import { useStore } from "@/lib/store";
 import { countVotes, getOption, getStatus, getWinner } from "@/lib/trial";
@@ -15,7 +13,6 @@ import { Stamp } from "./stamp";
 
 export function ConcernDetail({ id }: { id: number }) {
   const store = useStore();
-  if (!store) return null;
 
   const found = store.concerns.find((concern) => concern.id === id);
   if (!found) {
@@ -26,7 +23,7 @@ export function ConcernDetail({ id }: { id: number }) {
             title="고민을 찾을 수 없어요"
             description="주소가 바뀌었거나 없는 고민이에요."
           >
-            <ButtonLink href="/concerns">고민 목록으로 가기</ButtonLink>
+            <ButtonLink to="/concerns">고민 목록으로 가기</ButtonLink>
           </NoticeCard>
         </div>
       </PageMain>
@@ -45,7 +42,7 @@ export function ConcernDetail({ id }: { id: number }) {
       <div className="grid gap-x-9 gap-y-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <article className="flex min-w-0 flex-col gap-4">
           <Link
-            href="/concerns"
+            to="/concerns"
             className="self-start leading-[27px] font-medium text-ink-soft hover:text-ink"
           >
             ← 고민 목록

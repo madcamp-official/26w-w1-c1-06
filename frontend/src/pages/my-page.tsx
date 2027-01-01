@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { ConcernCardGrid } from "@/components/concern-card";
 import { LoginBox } from "@/components/login-box";
@@ -15,10 +13,9 @@ const tabs: { value: Tab; label: string }[] = [
 ];
 
 // 내 활동 화면 (주소: /my)
-export default function MyPage() {
+export function MyPage() {
   const [tab, setTab] = useState<Tab>("written");
   const store = useStore();
-  if (!store) return null;
   if (!store.isLoggedIn) return <LoginBox next="/my" />;
 
   // 재판 중인 고민이 먼저, 그다음 최근에 끝난 순서로 보여 줍니다.
