@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { Category } from "@/lib/concerns";
 import type { DraftOption } from "@/lib/draft";
+import { maxLengths, type Category } from "@/lib/types";
 import { Button } from "../button";
 import { CategoryChip, Chip } from "../chip";
 import { ErrorText, Field } from "../field";
@@ -68,6 +68,7 @@ export function ConfirmOptions({
           side="A"
           option={a}
           isEditing={editing === "A"}
+          isLocked={isOpening}
           onEdit={() => setEditing("A")}
           onSave={(option) => {
             onChange(option, b);
@@ -78,6 +79,7 @@ export function ConfirmOptions({
           side="B"
           option={b}
           isEditing={editing === "B"}
+          isLocked={isOpening}
           onEdit={() => setEditing("B")}
           onSave={(option) => {
             onChange(a, option);
@@ -87,6 +89,11 @@ export function ConfirmOptions({
       </div>
 
       {error && <ErrorText>{error}</ErrorText>}
+      {isOpening && (
+        <p role="status" className="leading-[27px] text-ink-soft">
+          재판관들이 판결문을 쓰고 있어요. 30초쯤 걸릴 수 있어요.
+        </p>
+      )}
       <div className="flex gap-2.5">
         <Button
           className="w-[180px]"
@@ -117,12 +124,14 @@ function OptionCard({
   side,
   option,
   isEditing,
+  isLocked,
   onEdit,
   onSave,
 }: {
   side: "A" | "B";
   option: DraftOption;
   isEditing: boolean;
+  isLocked: boolean;
   onEdit: () => void;
   onSave: (option: DraftOption) => void;
 }) {
@@ -159,14 +168,14 @@ function OptionCard({
             hideLabel
             value={text}
             onChange={setText}
-            maxLength={40}
+            maxLength={maxLengths.option}
           />
           <Button
             type="submit"
             disabled={text.trim() === ""}
             className="w-[120px] self-end"
           >
-            저장하기
+            수정 완료
           </Button>
         </form>
       ) : (
@@ -177,6 +186,7 @@ function OptionCard({
           <Button
             variant="light"
             className="w-[120px] self-end"
+            disabled={isLocked}
             onClick={() => {
               setText(option.text);
               onEdit();

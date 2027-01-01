@@ -1,11 +1,12 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Concern, Side } from "@/lib/concerns";
-import { vote } from "@/lib/store";
+import { vote } from "@/lib/api";
+import { maxLengths, type CaseDetail, type Choice } from "@/lib/types";
 import { Button, ButtonLink } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ErrorText, Field } from "./field";
 
-const selectedStyles: Record<Side, string> = {
+const selectedStyles: Record<Choice, string> = {
   A: "border-side-a bg-side-a-soft",
   B: "border-side-b bg-side-b-soft",
   NEITHER: "border-ink bg-neither-soft",
@@ -14,7 +15,9 @@ const selectedStyles: Record<Side, string> = {
 const choiceStyle =
   "rounded-[13px] border-2 px-4 py-3.5 leading-[27px] font-bold";
 
-function getChoices(concern: Concern): { value: Side; label: string }[] {
+type Options = Pick<CaseDetail, "optionA" | "optionB">;
+
+function getChoices(concern: Options): { value: Choice; label: string }[] {
   return [
     { value: "A", label: `A · ${concern.optionA}` },
     { value: "B", label: `B · ${concern.optionB}` },
@@ -25,10 +28,10 @@ function getChoices(concern: Concern): { value: Side; label: string }[] {
 // 로그인 전에 보이는 모습입니다. 선택지는 흐리게 보이고 누를 수 없습니다.
 export function VotePreview({
   concern,
-  loginHref,
+  loginPath,
 }: {
-  concern: Concern;
-  loginHref: string;
+  concern: CaseDetail;
+  loginPath: string;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -46,7 +49,7 @@ export function VotePreview({
           </div>
         ))}
       </div>
-      <ButtonLink to={loginHref}>로그인하고 투표하기</ButtonLink>
+      <ButtonLink to={loginPath}>로그인하고 투표하기</ButtonLink>
       <p className="text-sm leading-[22px] text-ink-soft">
         로그인하면 바로 투표할 수 있어요.
       </p>
@@ -54,70 +57,53 @@ export function VotePreview({
   );
 }
 
-export function VoteForm({ concern }: { concern: Concern }) {
-  const [side, setSide] = useState<Side | null>(null);
-  const [opinion, setOpinion] = useState("");
-  const [showError, setShowError] = useState(false);
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
-
-  const isNeither = side === "NEITHER";
-  const needsOpinion = isNeither && opinion.trim() === "";
-
-  const choice = getChoices(concern).find(({ value }) => value === side);
-
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!side) {
-      setShowError(true);
-      return;
-    }
-    setStatus("idle");
-    setIsConfirming(true);
-  }
-
-  // 성공하면 배심원석이 결과 카드로 바뀌면서 확인 창도 함께 사라집니다.
-  async function handleConfirm() {
-    if (!side) return;
-    setStatus("saving");
-    try {
-      await vote(concern.id, side, opinion.trim());
-    } catch {
-      setStatus("failed");
-    }
-  }
+// 선택지 셋 중 하나를 고르는 칸입니다. 모의 재판에서도 씁니다.
+export function ChoiceFields({
+  title,
+  options,
+  choice,
+  onChoice,
+  opinion,
+  onOpinion,
+}: {
+  title: string;
+  options: Options;
+  choice: Choice | null;
+  onChoice: (choice: Choice) => void;
+  opinion: string;
+  onOpinion: (opinion: string) => void;
+}) {
+  const isNeither = choice === "NEITHER";
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+    <>
       <fieldset className="flex flex-col gap-[9px]">
         <legend className="mb-3 text-[19px] leading-7 font-bold">
-          {isNeither
-            ? "그럼 어떻게 하면 좋을까요?"
-            : "배심원님, 누구 말이 맞아요?"}
+          {isNeither ? "그럼 어떻게 하면 좋을까요?" : title}
         </legend>
         {isNeither && (
           <p className="leading-[27px] text-ink-soft">
             의견을 꼭 적어야 투표할 수 있어요.
           </p>
         )}
-        {getChoices(concern).map((choice) => (
+        {getChoices(options).map(({ value, label }) => (
           <label
-            key={choice.value}
+            key={value}
             className={`cursor-pointer ${choiceStyle} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-side-a ${
-              side === choice.value
-                ? selectedStyles[choice.value]
+              choice === value
+                ? selectedStyles[value]
                 : "border-line bg-white hover:border-line-strong"
             }`}
           >
             <input
               type="radio"
-              name="side"
-              value={choice.value}
-              checked={side === choice.value}
-              onChange={() => setSide(choice.value)}
+              name="choice"
+              value={value}
+              checked={choice === value}
+              onChange={() => onChoice(value)}
               className="sr-only"
             />
-            {choice.label}
+            {label}
           </label>
         ))}
       </fieldset>
@@ -127,12 +113,87 @@ export function VoteForm({ concern }: { concern: Concern }) {
           label="내 의견 (필수)"
           rows={3}
           value={opinion}
-          onChange={setOpinion}
+          onChange={onOpinion}
           placeholder="예: 서로 조금씩 양보하면 어떨까요?"
-          maxLength={200}
+          maxLength={maxLengths.comment}
         />
       )}
-      {showError && !side && <ErrorText>하나를 골라 주세요.</ErrorText>}
+    </>
+  );
+}
+
+// 고른 선택지를 색이 있는 상자로 보여 줍니다.
+export function SelectedChoice({
+  options,
+  choice,
+  opinion,
+}: {
+  options: Options;
+  choice: Choice;
+  opinion: string;
+}) {
+  const selected = getChoices(options).find(({ value }) => value === choice);
+
+  return (
+    <div className={`${choiceStyle} ${selectedStyles[choice]}`}>
+      <p>{selected?.label}</p>
+      {choice === "NEITHER" && (
+        <p className="font-normal whitespace-pre-line">{opinion}</p>
+      )}
+    </div>
+  );
+}
+
+export function VoteForm({ concern }: { concern: CaseDetail }) {
+  const queryClient = useQueryClient();
+  const caseKey = ["case", concern.id];
+  const [choice, setChoice] = useState<Choice | null>(null);
+  const [opinion, setOpinion] = useState("");
+  const [showError, setShowError] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  const isNeither = choice === "NEITHER";
+  const needsOpinion = isNeither && opinion.trim() === "";
+
+  const save = useMutation({
+    mutationFn: (selected: Choice) =>
+      vote(
+        concern.id,
+        selected === "NEITHER"
+          ? { choice: selected, opinion: opinion.trim() }
+          : { choice: selected },
+      ),
+    // 투표한 뒤의 고민이 답으로 옵니다. 배심원석이 결과로 바뀌면서 확인 창도 사라집니다.
+    onSuccess: (voted) => {
+      queryClient.setQueryData(caseKey, voted);
+      return queryClient.invalidateQueries({ queryKey: ["cases"] });
+    },
+    // 그사이 마감됐거나 로그인이 풀렸을 수 있어 고민을 다시 불러옵니다.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: caseKey, exact: true }),
+  });
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!choice) {
+      setShowError(true);
+      return;
+    }
+    save.reset();
+    setIsConfirming(true);
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+      <ChoiceFields
+        title="배심원님, 누구 말이 맞아요?"
+        options={concern}
+        choice={choice}
+        onChoice={setChoice}
+        opinion={opinion}
+        onOpinion={setOpinion}
+      />
+      {showError && !choice && <ErrorText>하나를 골라 주세요.</ErrorText>}
 
       <Button type="submit" disabled={needsOpinion}>
         {needsOpinion ? "의견을 적어 주세요" : "투표하기"}
@@ -146,24 +207,17 @@ export function VoteForm({ concern }: { concern: Concern }) {
           title="이대로 투표할까요?"
           description="투표한 뒤에는 바꿀 수 없어요."
           cancelText="다시 고르기"
-          confirmText={status === "saving" ? "투표하는 중" : "투표하기"}
+          confirmText={save.isPending ? "투표하는 중" : "투표하기"}
           onCancel={() => setIsConfirming(false)}
-          onConfirm={handleConfirm}
-          isBusy={status === "saving"}
-          error={
-            status === "failed"
-              ? "투표하지 못했어요. 다시 시도해 주세요."
-              : ""
-          }
+          onConfirm={() => save.mutate(choice)}
+          isBusy={save.isPending}
+          error={save.error?.message}
         >
-          <div className={`${choiceStyle} ${selectedStyles[choice.value]}`}>
-            <p>{choice.label}</p>
-            {isNeither && (
-              <p className="font-normal whitespace-pre-line">
-                {opinion.trim()}
-              </p>
-            )}
-          </div>
+          <SelectedChoice
+            options={concern}
+            choice={choice}
+            opinion={opinion.trim()}
+          />
         </ConfirmDialog>
       )}
     </form>

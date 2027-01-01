@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { categories, categoryLabels } from "@/lib/concerns";
 import type { ConcernDraft } from "@/lib/draft";
+import { categories, categoryLabels, maxLengths } from "@/lib/types";
 import { Button } from "../button";
 import { ConfirmDialog } from "../confirm-dialog";
 import { ErrorText, Field } from "../field";
@@ -11,6 +11,19 @@ const categoryOptions = categories.map((value) => ({
   value,
   label: categoryLabels[value],
 }));
+
+// 비워 둔 선택지에 따라 AI가 무엇을 할지 알려 줍니다.
+function getOptionHint({ optionA, optionB }: ConcernDraft): string {
+  const hasA = optionA.trim() !== "";
+  const hasB = optionB.trim() !== "";
+  if (hasA && hasB) {
+    return "둘 다 직접 썼어요. AI가 고치지 않고 그대로 올려요.";
+  }
+  if (hasA || hasB) {
+    return `선택지 ${hasA ? "B" : "A"}는 비어 있어서 AI가 제안해요.`;
+  }
+  return "둘 다 비어 있어서 AI가 두 입장으로 나눠 제안해요.";
+}
 
 export function ConcernForm({
   draft,
@@ -97,7 +110,7 @@ export function ConcernForm({
           value={draft.title}
           onChange={(title) => onChange({ ...draft, title })}
           placeholder="한 줄로 적어 주세요"
-          maxLength={60}
+          maxLength={maxLengths.title}
           error={showErrors ? errors.title : ""}
         />
         <Field
@@ -106,10 +119,19 @@ export function ConcernForm({
           value={draft.body}
           onChange={(body) => onChange({ ...draft, body })}
           placeholder="무슨 일이 있었는지 적어 주세요. 실명이나 연락처는 적지 마세요."
-          maxLength={2000}
+          maxLength={maxLengths.body}
           error={showErrors ? errors.body : ""}
         />
 
+        <div className="flex flex-col gap-[7px]">
+          <p className="text-[15px] leading-6 font-bold">선택지</p>
+          <p className="text-[15px] leading-6 text-ink-soft">
+            둘 다 써도, 하나만 써도, 비워 둬도 돼요.{" "}
+            <span aria-live="polite" className="font-bold text-ink">
+              {getOptionHint(draft)}
+            </span>
+          </p>
+        </div>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="rounded-2xl bg-side-a-soft p-[18px]">
             <Field
@@ -118,7 +140,7 @@ export function ConcernForm({
               value={draft.optionA}
               onChange={(optionA) => onChange({ ...draft, optionA })}
               placeholder="예: 이름을 뺀다"
-              maxLength={40}
+              maxLength={maxLengths.option}
             />
           </div>
           <div className="rounded-2xl bg-side-b-soft p-[18px]">
@@ -128,12 +150,17 @@ export function ConcernForm({
               value={draft.optionB}
               onChange={(optionB) => onChange({ ...draft, optionB })}
               placeholder="예: 이름을 남긴다"
-              maxLength={40}
+              maxLength={maxLengths.option}
             />
           </div>
         </div>
 
         {error && <ErrorText>{error}</ErrorText>}
+        {isChecking && (
+          <p role="status" className="leading-[27px] text-ink-soft">
+            고민을 살펴보고 있어요.
+          </p>
+        )}
         <Button type="submit" disabled={isChecking} className="w-[180px]">
           {isChecking ? "확인하는 중" : "고민 접수하기"}
         </Button>
@@ -147,6 +174,7 @@ export function ConcernForm({
           선택지를 직접 쓰면 AI가 고치지 않아요. 비워 두면 AI가 제안해요. 재판을
           열기 전에는 둘 다 수정할 수 있어요.
         </p>
+        <p>고민은 AI 검사를 위해 Google Gemini로 전송돼요.</p>
         <p>
           재판은 24시간 동안 열려요. 한 표도 없으면 24시간 한 번 더 열어요.
         </p>

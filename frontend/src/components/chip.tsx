@@ -1,4 +1,4 @@
-import { categoryLabels, type Category, type Side } from "@/lib/concerns";
+import { categoryLabels, type Category, type Choice } from "@/lib/types";
 
 // 글자가 들어가는 둥근 표시의 공통 모양입니다.
 export function Chip({
@@ -17,12 +17,12 @@ export function Chip({
   );
 }
 
-// 카테고리 색을 바꾸려면 globals.css의 "카테고리 칩" 색을 고치면 됩니다.
+// 카테고리 색을 바꾸려면 index.css의 "카테고리 칩" 색을 고치면 됩니다.
 const categoryColors: Record<Category, string> = {
-  연애: "bg-love-soft text-love-text",
-  친구: "bg-friend-soft text-friend-text",
-  일: "bg-work-soft text-work-text",
-  가족: "bg-family-soft text-family-text",
+  LOVE: "bg-love-soft text-love-text",
+  FRIEND: "bg-friend-soft text-friend-text",
+  WORK: "bg-work-soft text-work-text",
+  FAMILY: "bg-family-soft text-family-text",
 };
 
 export function CategoryChip({ category }: { category: Category }) {
@@ -31,10 +31,10 @@ export function CategoryChip({ category }: { category: Category }) {
   );
 }
 
-export function SideChip({ side }: { side: Side }) {
-  if (side === "A")
+export function ChoiceChip({ choice }: { choice: Choice }) {
+  if (choice === "A")
     return <Chip className="bg-side-a-soft text-side-a-text">A 편</Chip>;
-  if (side === "B")
+  if (choice === "B")
     return <Chip className="bg-side-b-soft text-side-b-text">B 편</Chip>;
   return <Chip className="bg-neither-soft text-ink">둘 다 아니다</Chip>;
 }

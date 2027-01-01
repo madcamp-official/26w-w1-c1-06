@@ -1,46 +1,55 @@
-// 재판 규칙입니다. 화면과 상관없는 계산만 모아 두었습니다.
-import type { Concern, Side } from "./concerns";
+// 재판 정보를 화면에 쓸 글자와 숫자로 바꾸는 계산입니다.
+import type { CaseStatus, Choice, VoteCounts } from "./types";
 
-export const DAY = 24 * 60 * 60 * 1000;
+export const voteKeys = { A: "a", NEITHER: "neither", B: "b" } as const;
 
-// open: 투표 중 / decided: 판결 완료 / noVotes, tie: 판결 유예
-export type TrialStatus = "open" | "decided" | "noVotes" | "tie";
-
-export function countVotes({ votes }: Concern): number {
-  return votes.A + votes.B + votes.NEITHER;
+// 표 수를 비율(%)로 바꿉니다.
+export function toPercents(votes: VoteCounts): Record<Choice, number> {
+  const total = votes.a + votes.b + votes.neither;
+  const percent = (count: number) =>
+    total === 0 ? 0 : Math.round((count / total) * 100);
+  return {
+    A: percent(votes.a),
+    B: percent(votes.b),
+    NEITHER: percent(votes.neither),
+  };
 }
 
-export function getStatus(concern: Concern, now: number): TrialStatus {
-  if (now < concern.endsAt) return "open";
-  if (countVotes(concern) === 0) return "noVotes";
-  return getWinner(concern) ? "decided" : "tie";
+type Trial = {
+  status: CaseStatus;
+  extended: boolean;
+  voteCount: number;
+  closesAt: string;
+};
+
+// 시간은 끝났지만 서버가 아직 결과를 정리하는 중입니다. 길어야 1분입니다.
+export function isClosing(trial: Trial, now: number): boolean {
+  return trial.status === "OPEN" && now >= Date.parse(trial.closesAt);
 }
 
-// 가장 많은 표를 받은 선택입니다. 동점이면 null입니다.
-export function getWinner({ votes }: Concern): Side | null {
-  const sides: Side[] = ["A", "B", "NEITHER"];
-  const most = Math.max(...sides.map((side) => votes[side]));
-  const winners = sides.filter((side) => votes[side] === most);
-  return winners.length === 1 ? winners[0] : null;
+// 아직 한 표도 없어서 24시간을 연장한 재판입니다.
+export function isWaiting(trial: Trial): boolean {
+  return trial.status === "OPEN" && trial.extended && trial.voteCount === 0;
 }
 
-// 24시간 동안 0표였던 고민은 24시간을 한 번만 연장합니다.
-export function extendIfEmpty(concern: Concern, now: number): Concern {
-  const isEmpty = countVotes(concern) === 0;
-  if (now < concern.endsAt || !isEmpty || concern.extended) return concern;
-  return { ...concern, extended: true, endsAt: concern.endsAt + DAY };
+// 남은 시간 자리에 쓰는 글자입니다.
+export function getStatusText(trial: Trial, now: number): string {
+  if (trial.status === "CLOSED") return "판결 완료";
+  if (trial.status === "DEFERRED") return "판결 유예";
+  if (isClosing(trial, now)) return "결과를 정리하고 있어요";
+  if (isWaiting(trial)) return "24시간 연장";
+  return formatTimeLeft(trial.closesAt, now);
 }
 
-export function getOption(concern: Concern, side: Side): string {
-  if (side === "A") return concern.optionA;
-  if (side === "B") return concern.optionB;
-  return "둘 다 아니다";
+// 마감 시각을 "13시간 남음" 같은 글자로 바꿉니다.
+export function formatTimeLeft(closesAt: string, now: number): string {
+  const minutesLeft = Math.ceil((Date.parse(closesAt) - now) / (60 * 1000));
+  if (minutesLeft < 60) return `${Math.max(1, minutesLeft)}분 남음`;
+  return `${Math.floor(minutesLeft / 60)}시간 남음`;
 }
 
-export function toPercent(votes: number, total: number): number {
-  return total === 0 ? 0 : Math.round((votes / total) * 100);
-}
-
-export function sortByVotes(concerns: Concern[]): Concern[] {
-  return [...concerns].sort((a, b) => countVotes(b) - countVotes(a));
+// 예: 2027고민0013
+export function toCaseNumber(id: number, createdAt: string): string {
+  const year = new Date(createdAt).getFullYear();
+  return `${year}고민${String(id).padStart(4, "0")}`;
 }
