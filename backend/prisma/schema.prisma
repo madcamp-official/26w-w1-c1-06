@@ -1,0 +1,11 @@
+// DB 테이블을 정의하는 파일입니다.
+// 여기에 model을 추가한 뒤 `npm run db:migrate`를 실행하면 실제 테이블이 만들어집니다.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}

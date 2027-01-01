@@ -1,0 +1,15 @@
+# 내 컴퓨터에서 쓸 개발용 PostgreSQL. 실행: docker compose up -d
+services:
+  db:
+    image: postgres:17
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: gomin_court
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data:

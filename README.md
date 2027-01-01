@@ -111,24 +111,35 @@ CREATE TABLE users (
 
 ### 실행 방법
 
+준비물: Node.js 22(22.18 이상) 또는 24, Docker Desktop
+
 ```bash
-# 환경 설정
+# 1. DB 켜기 (레포 맨 위 폴더에서)
+docker compose up -d
+
+# 2. 백엔드 (터미널 1) → http://localhost:4000
+cd backend
 cp .env.example .env
+npm install
+npm run start:dev
 
-# 의존성 설치
-npm install   # 또는 pip install -r requirements.txt 등
-
-# 실행
+# 3. 프론트엔드 (터미널 2, 레포 맨 위 폴더에서) → http://localhost:3000
+cd frontend
+cp .env.example .env.local
+npm install
 npm run dev
 ```
+
+http://localhost:3000/health 에 "백엔드와 DB에 연결됐어요."가 보이면 준비가 끝난 것입니다.
+폴더 구조와 개발 방법은 [개발 가이드](docs/development.md)를 참고하세요.
 
 ### 기술 스택
 
 | 분류 | 사용 기술 |
 |---|---|
-| Frontend |  |
-| Backend |  |
-| Database |  |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Backend | NestJS 12, TypeScript, Prisma 7 |
+| Database | PostgreSQL 17 |
 | Deployment |  |
 | 기타 |  |
 

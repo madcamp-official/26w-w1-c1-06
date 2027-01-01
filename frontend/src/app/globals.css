@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+/*
+  피그마 색상입니다. 이름이 그대로 Tailwind 클래스가 됩니다.
+  예: --color-side-a → bg-side-a, text-side-a, border-side-a
+*/
+@theme {
+  --color-ink: #15171c; /* 기본 글자 */
+  --color-side-a: #2456e6; /* A 의견 */
+  --color-side-b: #f0651a; /* B 의견 */
+  --color-stamp: #d8322a; /* 로고, 판결 도장 */
+}
+
+@theme inline {
+  --font-sans: var(--font-noto-sans-kr), sans-serif;
+}
