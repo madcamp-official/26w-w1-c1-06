@@ -1,7 +1,6 @@
 import { Link } from "react-router";
-import type { Concern } from "@/lib/concerns";
-import { formatTimeLeft } from "@/lib/time";
-import { countVotes } from "@/lib/trial";
+import { getStatusText } from "@/lib/trial";
+import type { CaseCard } from "@/lib/types";
 import { CategoryChip } from "./chip";
 
 // 홈의 TOP 10 한 줄입니다.
@@ -11,7 +10,7 @@ export function RankingRow({
   now,
 }: {
   rank: number;
-  concern: Concern;
+  concern: CaseCard;
   now: number;
 }) {
   return (
@@ -32,14 +31,14 @@ export function RankingRow({
             {concern.title}
           </span>
           <span className="block text-sm leading-[22px] text-ink-soft">
-            {formatTimeLeft(concern.endsAt, now)} · 댓글 {concern.commentCount}
+            {getStatusText(concern, now)} · 댓글 {concern.commentCount}
           </span>
         </span>
         <span className="hidden sm:block">
           <CategoryChip category={concern.category} />
         </span>
         <span className="shrink-0 text-right leading-[27px] font-bold sm:w-[110px]">
-          {countVotes(concern)}명 참여
+          {concern.voteCount}명 참여
         </span>
       </Link>
     </li>

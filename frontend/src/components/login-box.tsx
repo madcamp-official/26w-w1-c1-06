@@ -1,10 +1,13 @@
-import { useNavigate } from "react-router";
-import { login } from "@/lib/store";
+import { goToGoogleLogin } from "@/lib/api";
+import { saveReturnPath } from "@/lib/login-return";
 import { Button, ButtonLink } from "./button";
+
+// 로그인해야 볼 수 있는 화면입니다.
+const loginOnlyPaths = ["/my", "/concerns/new"];
 
 // next: 로그인한 뒤에 갈 주소
 export function LoginBox({ next }: { next: string }) {
-  const navigate = useNavigate();
+  const isLoginOnly = loginOnlyPaths.includes(next.split("?")[0]);
 
   return (
     <main className="px-6 py-16 md:py-[110px]">
@@ -15,16 +18,15 @@ export function LoginBox({ next }: { next: string }) {
         <p className="leading-[27px] text-ink-soft">
           구경은 그냥 하셔도 돼요. 투표, 댓글, 고민 접수에만 로그인이 필요해요.
         </p>
-        {/* 지금은 누르면 바로 로그인된 것으로 처리합니다. */}
         <Button
           onClick={() => {
-            login();
-            navigate(next);
+            saveReturnPath(next);
+            void goToGoogleLogin();
           }}
         >
           Google로 계속하기
         </Button>
-        <ButtonLink to="/" variant="light">
+        <ButtonLink to={isLoginOnly ? "/" : next} variant="light">
           구경만 할게요
         </ButtonLink>
       </div>

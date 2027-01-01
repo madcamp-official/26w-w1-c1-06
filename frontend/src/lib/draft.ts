@@ -1,7 +1,8 @@
 // 접수 중인 고민을 브라우저에 잠시 저장합니다. 새로고침하거나 다른 화면에 다녀와도 남습니다.
 // 이 탭(sessionStorage)에만 저장하므로 탭을 닫으면 사라집니다.
-import type { Category } from "./concerns";
+import type { Category } from "./types";
 
+// 고민 접수 양식에 쓴 내용
 export type ConcernDraft = {
   category: Category | null;
   title: string;
@@ -12,13 +13,20 @@ export type ConcernDraft = {
 
 export type DraftOption = { text: string; isFromAi: boolean };
 
+// AI 검사를 통과한 뒤 확인하는 선택지 두 개. draftId는 서버가 붙인 번호입니다.
+export type CheckedOptions = {
+  draftId: number;
+  a: DraftOption;
+  b: DraftOption;
+};
+
 // options는 선택지 확인 화면까지 갔을 때만 있습니다.
 type SavedDraft = {
   draft: ConcernDraft;
-  options: { a: DraftOption; b: DraftOption } | null;
+  options: CheckedOptions | null;
 };
 
-const STORAGE_KEY = "concern-draft";
+const STORAGE_KEY = "concern-draft-v2";
 
 export const emptyDraft: ConcernDraft = {
   category: null,

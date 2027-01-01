@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { apiGet } from "@/lib/api";
-
-type Health = { server: string; database: string };
+import { checkHealth } from "@/lib/api";
 
 // 연결 확인용 화면 (주소: /health)
 // 프론트 → 백엔드 → DB가 모두 이어지는지 볼 때 씁니다. 나중에 지워도 됩니다.
@@ -11,7 +9,7 @@ export function HealthPage() {
   );
 
   useEffect(() => {
-    apiGet<Health>("/health").then(
+    checkHealth().then(
       () => setStatus("ok"),
       () => setStatus("failed"),
     );
