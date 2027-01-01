@@ -13,7 +13,7 @@
 
 `/health`가 이 흐름을 가장 짧게 보여 주는 예시입니다. 아래 순서로 읽어 보세요.
 
-1. `frontend/src/pages/health-page.tsx`: 화면. `apiGet("/health")`를 부릅니다.
+1. `frontend/src/pages/health-page.tsx`: 화면. `checkHealth()`를 부릅니다.
 2. `frontend/src/lib/api.ts`: 백엔드 주소로 요청을 보냅니다.
 3. `backend/src/health/health.controller.ts`: `GET /health` 요청을 받아 service에 넘깁니다.
 4. `backend/src/health/health.service.ts`: DB에 연결되는지 확인하고 결과를 돌려줍니다.
@@ -27,7 +27,10 @@ frontend/src/
   index.css        피그마 색상과 전체 스타일
   pages/           주소마다 하나씩 있는 화면
   components/      여러 화면에서 다시 쓰는 화면 조각 (layout.tsx는 모든 화면의 공통 틀)
-  lib/             화면이 아닌 코드 (API 호출 등)
+  lib/             화면이 아닌 코드
+    api.ts         API마다 하나씩 있는 호출 함수 (docs/api-spec.md와 같은 순서)
+    types.ts       API가 주고받는 데이터의 모양
+    mock/          백엔드가 준비되기 전까지 대신 답하는 가짜 서버
 
 backend/
   drizzle.config.ts      테이블을 만드는 명령(drizzle-kit)의 설정
@@ -58,6 +61,10 @@ backend/
 **화면 추가하기**: `frontend/src/pages`에 화면을 만들고 `router.tsx`에 주소를 한 줄 추가합니다.
 
 **피그마 색상 쓰기**: `index.css`에 있는 이름을 클래스로 씁니다. 예: `bg-side-a`, `text-stamp`
+
+**서버 데이터 불러오기**: TanStack Query의 `useQuery`에 `lib/api.ts`의 함수를 넘깁니다. 불러온 데이터를 기억하고, 불러오는 중인지 실패했는지도 알려 줍니다. 예시는 `home-page.tsx`에 있습니다.
+
+**진짜 백엔드에 연결하기**: 지금은 가짜 서버가 답합니다. 백엔드 API가 준비되면 `frontend/.env.local`에 `VITE_USE_MOCK="false"`를 적고 `npm run dev`를 다시 켭니다. 화면 코드는 바꾸지 않아도 됩니다.
 
 **불러오는 중, 실패 화면 보기** (가짜 데이터를 쓰는 동안만): 주소 끝에 `?mock=slow`나 `?mock=fail`을 붙입니다. 예: `/concerns?mock=fail`
 
