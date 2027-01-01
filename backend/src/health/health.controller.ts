@@ -6,7 +6,7 @@ import { HealthService } from './health.service.js';
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
-  // GET /health
+  // GET /api/health
   @Get()
   check() {
     return this.healthService.check();

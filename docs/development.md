@@ -13,9 +13,9 @@
 
 `/health`가 이 흐름을 가장 짧게 보여 주는 예시입니다. 아래 순서로 읽어 보세요.
 
-1. `frontend/src/pages/health-page.tsx`: 화면. `checkHealth()`를 부릅니다.
+1. `frontend/src/pages/health-page.tsx`: 화면. `checkHealth()`로 `/api/health`를 부릅니다.
 2. `frontend/src/lib/api.ts`: 백엔드 주소로 요청을 보냅니다.
-3. `backend/src/health/health.controller.ts`: `GET /health` 요청을 받아 service에 넘깁니다.
+3. `backend/src/health/health.controller.ts`: `GET /api/health` 요청을 받아 service에 넘깁니다.
 4. `backend/src/health/health.service.ts`: DB에 연결되는지 확인하고 결과를 돌려줍니다.
 
 ## 폴더 구조
@@ -37,8 +37,10 @@ backend/
   src/
     main.ts              서버를 켜는 곳
     app.module.ts        기능 모듈을 모으는 곳
+    app.setup.ts         모든 API에 적용하는 설정 (/api 주소, 쿠키, CORS)
     db/schema.ts         DB 테이블 정의
     db/db.service.ts     DB 연결
+    auth/                구글 로그인과 내 로그인 상태 API
     health/              연결 확인 API
 ```
 
@@ -75,6 +77,8 @@ npx nest g module 이름
 npx nest g controller 이름
 npx nest g service 이름
 ```
+
+API 주소 앞에는 `/api`가 자동으로 붙습니다. `@Controller('health')`의 주소는 `/api/health`입니다.
 
 백엔드에서 내 파일을 import할 때는 경로 끝에 `.js`를 붙입니다. `.ts` 파일이어도 `.js`가 맞습니다.
 
@@ -134,6 +138,7 @@ git push -u origin feature/home-card
 
 ## 안 될 때
 
+- **백엔드가 `JWT_SECRET` 오류로 켜지지 않을 때**: `backend/.env.example`에 새로 생긴 값을 `backend/.env`에 옮겨 적습니다.
 - **화면에 "연결하지 못했어요"가 나올 때**: Docker Desktop과 백엔드 터미널이 켜져 있는지 봅니다. `docker compose ps`로 DB 상태를 볼 수 있습니다.
 - **5432 포트를 이미 쓰고 있다고 나올 때**: 컴퓨터에 다른 PostgreSQL이 켜져 있는 것입니다. 그것을 끄거나, `docker-compose.yml`의 `"5432:5432"`를 `"5433:5432"`로, `.env`의 `localhost:5432`를 `localhost:5433`으로 바꿉니다.
 - **`.env`를 바꿨는데 그대로일 때**: 서버를 껐다가(Ctrl+C) 다시 켭니다.
