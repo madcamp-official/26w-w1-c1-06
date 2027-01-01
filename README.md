@@ -111,7 +111,7 @@ CREATE TABLE users (
 
 ### 실행 방법
 
-준비물: Node.js 22(22.18 이상) 또는 24, Docker Desktop
+준비물: Node.js 22(22.22 이상) 또는 24, Docker Desktop
 
 ```bash
 # 1. DB 켜기 (레포 맨 위 폴더에서)
@@ -137,8 +137,8 @@ http://localhost:3000/health 에 "백엔드와 DB에 연결됐어요."가 보이
 
 | 분류 | 사용 기술 |
 |---|---|
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
-| Backend | NestJS 12, TypeScript, Prisma 7 |
+| Frontend | React 19, Vite 8, React Router 8, TypeScript, Tailwind CSS 4 |
+| Backend | NestJS 12, TypeScript, Drizzle ORM |
 | Database | PostgreSQL 17 |
 | Deployment |  |
 | 기타 |  |
