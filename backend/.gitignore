@@ -2,6 +2,3 @@
 /dist
 /coverage
 *.tsbuildinfo
-
-# prisma generate가 만드는 코드 (npm install 때 자동 생성)
-/src/generated
