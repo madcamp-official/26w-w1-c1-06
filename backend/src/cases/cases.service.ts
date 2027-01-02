@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, getTableColumns, isNotNull, ne } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  isNotNull,
+  ne,
+  type SQL,
+} from 'drizzle-orm';
 import { ApiError } from '../common/api-error.js';
 import { DbService } from '../db/db.service.js';
 import { cases, comments, users, votes } from '../db/schema.js';
@@ -7,7 +15,7 @@ import type { ListCasesDto } from './cases.dto.js';
 
 const PAGE_SIZE = 9;
 
-// 공개된 고민을 조회합니다. viewerId는 보는 사람의 id이고, 로그인하지 않았으면 null입니다.
+// 공개된 고민을 조회하고 삭제합니다. viewerId는 보는 사람의 id이고, 로그인하지 않았으면 null입니다.
 @Injectable()
 export class CasesService {
   constructor(private readonly dbService: DbService) {}
@@ -43,10 +51,44 @@ export class CasesService {
     };
   }
 
+  // 내가 쓴 고민
+  listWritten(userId: number) {
+    return this.listMine(userId, eq(cases.authorId, userId));
+  }
+
+  // 내가 투표한 고민
+  listVoted(userId: number) {
+    return this.listMine(userId, isNotNull(votes.id));
+  }
+
+  // 재판 중인 것부터, 그 안에서는 투표수가 많은 순서로 모두 보냅니다.
+  private async listMine(userId: number, where: SQL) {
+    const rows = await this.selectCases(userId)
+      .where(where)
+      .orderBy(
+        desc(eq(cases.status, 'OPEN')),
+        desc(cases.voteCount),
+        desc(cases.id),
+      );
+    return { items: rows.map((row) => toCard(row, userId)) };
+  }
+
   async getDetail(viewerId: number | null, caseId: number) {
     const [row] = await this.selectCases(viewerId).where(eq(cases.id, caseId));
     if (!row) throw new ApiError('NOT_FOUND');
     return toDetail(row, viewerId, await this.findOpinions(row));
+  }
+
+  // 내 고민을 지웁니다. 투표와 댓글은 DB가 함께 지웁니다.
+  async delete(userId: number, caseId: number) {
+    const deleted = await this.dbService.db
+      .delete(cases)
+      .where(and(eq(cases.id, caseId), eq(cases.authorId, userId)))
+      .returning({ id: cases.id });
+    if (deleted.length > 0) return;
+
+    await this.getDetail(userId, caseId); // 없는 고민이면 NOT_FOUND
+    throw new ApiError('NOT_AUTHOR');
   }
 
   // 판결이 완료됐으면 이긴 편의 최근 의견을 2개까지 가져옵니다.

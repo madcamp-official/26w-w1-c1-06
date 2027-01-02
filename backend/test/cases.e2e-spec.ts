@@ -17,7 +17,7 @@ const MANY = 1_000_000;
 const future = (day: number) => new Date(Date.UTC(2100, 0, day));
 
 // 실제 DB가 켜져 있어야 통과합니다.
-describe('고민 조회와 투표 (e2e)', () => {
+describe('고민 조회, 투표, 삭제 (e2e)', () => {
   let app: INestApplication<App>;
   let db: DbService['db'];
   let author: { id: number; cookie: string };
@@ -61,6 +61,11 @@ describe('고민 조회와 투표 (e2e)', () => {
       .post(`/api/cases/${id}/votes`)
       .set('Cookie', cookie)
       .send(body);
+
+  const remove = (id: number | string, cookie = author.cookie) =>
+    request(app.getHttpServer())
+      .delete(`/api/cases/${id}`)
+      .set('Cookie', cookie);
 
   const getIds = (body: { items: Card[] }) => body.items.map(({ id }) => id);
 
@@ -402,6 +407,57 @@ describe('고민 조회와 투표 (e2e)', () => {
         const res = await vote(id, { choice: 'A' }).expect(409);
         expect(res.body.code).toBe('VOTING_CLOSED');
       }
+    });
+  });
+
+  describe('삭제', () => {
+    it('내 고민을 지우면 투표와 댓글도 지워지고, 다른 고민은 그대로 남는다', async () => {
+      const id = await createCase();
+      const other = await createCase();
+      for (const caseId of [id, other]) {
+        await vote(caseId, { choice: 'A', opinion: '의견' }).expect(201);
+        await db
+          .insert(comments)
+          .values({ caseId, userId: juror.id, body: '댓글' });
+      }
+
+      const res = await remove(id).expect(204);
+      expect(res.text).toBe('');
+      await get(`/${id}`).expect(404);
+      expect(await db.$count(votes, eq(votes.caseId, id))).toBe(0);
+      expect(await db.$count(comments, eq(comments.caseId, id))).toBe(0);
+      expect((await get(`/${other}`).expect(200)).body).toMatchObject({
+        voteCount: 1,
+        commentCount: 1,
+      });
+
+      // 이미 지운 고민을 또 지우면 NOT_FOUND
+      const again = await remove(id).expect(404);
+      expect(again.body.code).toBe('NOT_FOUND');
+    });
+
+    it('끝난 고민도 지울 수 있다', async () => {
+      const id = await createCase({
+        status: 'CLOSED',
+        result: 'A',
+        decision: '말한다',
+      });
+      await remove(id).expect(204);
+      await get(`/${id}`).expect(404);
+    });
+
+    it('로그인하지 않았거나, 남의 고민이거나, 없는 고민이면 지울 수 없다', async () => {
+      const id = await createCase();
+      for (const [res, status, code] of [
+        [await remove(id, ''), 401, 'LOGIN_REQUIRED'],
+        [await remove(id, juror.cookie), 403, 'NOT_AUTHOR'],
+        [await remove('2147483647'), 404, 'NOT_FOUND'],
+        [await remove('abc'), 404, 'NOT_FOUND'],
+      ] as const) {
+        expect(res.status).toBe(status);
+        expect(res.body.code).toBe(code);
+      }
+      await get(`/${id}`).expect(200);
     });
   });
 });
