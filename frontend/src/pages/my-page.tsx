@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { ConcernCardGrid, EmptyText } from "@/components/concern-card";
+import { useSearchParams } from "react-router";
+import { ConcernCardGrid } from "@/components/concern-card";
 import { LoginBox } from "@/components/login-box";
 import { PageMain, PageTitle } from "@/components/page-main";
 import { CardsStatus, PageStatus } from "@/components/page-status";
 import { Pills } from "@/components/pills";
-import { getMyCases, getMyVotes, readyFeatures } from "@/lib/api";
+import { getMyCases, getMyVotes } from "@/lib/api";
 import { getRefetchInterval } from "@/lib/trial";
 import { useNow } from "@/lib/use-now";
 import { useUser } from "@/lib/use-user";
@@ -19,27 +19,25 @@ const tabs: { value: Tab; label: string }[] = [
 
 // 내 활동 화면 (주소: /my)
 export function MyPage() {
-  const [tab, setTab] = useState<Tab>("written");
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get("tab") === "voted" ? "voted" : "written";
+  function setTab(next: Tab) {
+    void setParams(next === "voted" ? { tab: next } : {}, { replace: true });
+  }
+
   const user = useUser();
   const query = useQuery({
-    queryKey: ["cases", "my", tab],
+    queryKey: ["cases", "my", user.data?.user?.id, tab],
     queryFn: tab === "written" ? getMyCases : getMyVotes,
-    enabled: readyFeatures.myCases && Boolean(user.data?.user),
+    enabled: Boolean(user.data?.user),
     refetchInterval: ({ state }) =>
       getRefetchInterval(state.data?.items ?? []),
   });
   const now = useNow(query.data?.items);
 
   if (!user.data) return <PageStatus queries={[user]} />;
-  if (!user.data.user) return <LoginBox next="/my" />;
-
-  if (!readyFeatures.myCases) {
-    return (
-      <PageMain>
-        <PageTitle>내 활동</PageTitle>
-        <EmptyText>내 활동은 준비 중이에요.</EmptyText>
-      </PageMain>
-    );
+  if (!user.data.user) {
+    return <LoginBox next={tab === "voted" ? "/my?tab=voted" : "/my"} />;
   }
 
   return (

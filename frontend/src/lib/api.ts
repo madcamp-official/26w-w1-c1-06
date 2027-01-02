@@ -21,6 +21,8 @@ export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 const readyApis = [
   /^GET \/api\/me$/,
   /^POST \/api\/auth\/logout$/,
+  /^GET \/api\/me\/cases$/,
+  /^GET \/api\/me\/votes$/,
   /^POST \/api\/drafts(?:\/\d+\/(?:answer|publish))?$/,
   /^GET \/api\/cases(?:\?.*)?$/,
   /^GET \/api\/cases\/\d+$/,
@@ -34,7 +36,6 @@ const isReady = (method: string, path: string) =>
 // 아직 백엔드에 없을 수 있는 기능입니다. readyApis에 더하면 화면이 저절로 열립니다.
 export const readyFeatures = {
   deleteCase: isReady("DELETE", "/api/cases/1"),
-  myCases: isReady("GET", "/api/me/cases") && isReady("GET", "/api/me/votes"),
 };
 
 // 실패한 요청입니다. 코드는 code로 구분하고, message는 화면에 그대로 보여 줍니다.
