@@ -1,31 +1,23 @@
 import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
-import {
-  LoginGuard,
-  OptionalLoginGuard,
-  UserId,
-  ViewerId,
-} from '../auth/login.guard.js';
+import { LoginGuard, UserId } from '../auth/login.guard.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { CreateCommentDto } from './comments.dto.js';
 import { CommentsService } from './comments.service.js';
 
+// 댓글 API. 보는 것도 로그인해야 합니다.
 @Controller('cases/:caseId/comments')
+@UseGuards(LoginGuard)
 export class CommentsController {
   constructor(private readonly commentsService: CommentsService) {}
 
   // GET /api/cases/13/comments
   @Get()
-  @UseGuards(OptionalLoginGuard)
-  list(
-    @ViewerId() viewerId: number | null,
-    @Param('caseId', ParseIdPipe) caseId: number,
-  ) {
-    return this.commentsService.list(viewerId, caseId);
+  list(@UserId() userId: number, @Param('caseId', ParseIdPipe) caseId: number) {
+    return this.commentsService.list(userId, caseId);
   }
 
   // POST /api/cases/13/comments
   @Post()
-  @UseGuards(LoginGuard)
   create(
     @UserId() userId: number,
     @Param('caseId', ParseIdPipe) caseId: number,

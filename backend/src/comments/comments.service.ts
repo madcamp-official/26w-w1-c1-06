@@ -14,8 +14,8 @@ export class CommentsService {
   ) {}
 
   // 댓글을 최신순으로 모두 보냅니다.
-  async list(viewerId: number | null, caseId: number) {
-    await this.checkAccess(viewerId, caseId);
+  async list(userId: number, caseId: number) {
+    await this.checkAccess(userId, caseId);
     return { items: await this.findComments(eq(comments.caseId, caseId)) };
   }
 
@@ -31,8 +31,8 @@ export class CommentsService {
   }
 
   // 댓글은 결과를 볼 수 있는 사람만 보고 쓸 수 있습니다.
-  private async checkAccess(viewerId: number | null, caseId: number) {
-    const { viewer } = await this.casesService.getDetail(viewerId, caseId);
+  private async checkAccess(userId: number, caseId: number) {
+    const { viewer } = await this.casesService.getDetail(userId, caseId);
     if (!viewer.canSeeResult) throw new ApiError('RESULT_HIDDEN');
   }
 

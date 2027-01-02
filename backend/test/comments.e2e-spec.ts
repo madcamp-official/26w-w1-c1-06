@@ -120,7 +120,6 @@ describe('댓글 (e2e)', () => {
 
   it('마감 전에는 투표하지 않은 사람이 보거나 쓸 수 없다', async () => {
     for (const res of [
-      await getComments(),
       await getComments(visitor.cookie),
       await write(visitor.cookie, '궁금해요'),
     ]) {
@@ -130,19 +129,20 @@ describe('댓글 (e2e)', () => {
     expect(await db.$count(comments, eq(comments.caseId, caseId))).toBe(0);
   });
 
-  it('마감 후에는 누구나 보고, 로그인한 누구나 쓴다', async () => {
+  it('마감 후에는 로그인한 누구나 보고 쓴다', async () => {
     await closeCase();
     const res = await write(visitor.cookie, '잘 해결됐나요?').expect(201);
     expect(res.body).toMatchObject({ isAuthor: false, choice: null });
-    expect((await getComments().expect(200)).body).toEqual({
-      items: [res.body],
-    });
+    const list = await getComments(visitor.cookie).expect(200);
+    expect(list.body).toEqual({ items: [res.body] });
   });
 
-  it('로그인하지 않으면 마감 후에도 쓸 수 없다', async () => {
+  it('로그인하지 않으면 마감 후에도 보거나 쓸 수 없다', async () => {
     await closeCase();
-    const res = await write('', '안녕하세요').expect(401);
-    expect(res.body.code).toBe('LOGIN_REQUIRED');
+    for (const res of [await getComments(), await write('', '안녕하세요')]) {
+      expect(res.status).toBe(401);
+      expect(res.body.code).toBe('LOGIN_REQUIRED');
+    }
   });
 
   it('다른 고민의 댓글과 투표는 섞이지 않는다', async () => {
