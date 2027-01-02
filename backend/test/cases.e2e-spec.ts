@@ -211,6 +211,44 @@ describe('고민 조회, 투표, 삭제 (e2e)', () => {
     });
   });
 
+  describe('홈', () => {
+    it('오늘의 고민은 로그인하지 않아도 볼 수 있다', async () => {
+      const res = await get('/today').expect(200);
+      expect(res.body).toHaveProperty('item');
+    });
+
+    it('TOP 10은 재판 중인 고민을 투표수 순으로, 같으면 최근에 공개한 순으로 10개 보낸다', async () => {
+      const ids: number[] = [];
+      for (let i = 1; i <= 9; i++) {
+        ids.unshift(await createCase({ votesA: MANY + i }));
+      }
+      const old = await createCase({ votesB: MANY, createdAt: future(1) });
+      const recent = await createCase({ votesB: MANY, createdAt: future(2) });
+      const closed = await createCase({
+        votesA: MANY + 99,
+        status: 'CLOSED',
+        result: 'A',
+        decision: '말한다',
+      });
+
+      const res = await get('/top10', author.cookie).expect(200);
+      expect(getIds(res.body)).toEqual([...ids, recent]);
+      expect(getIds(res.body)).not.toContain(old);
+      expect(getIds(res.body)).not.toContain(closed);
+      expect(res.body.items[0]).toMatchObject({
+        voteCount: MANY + 9,
+        isMine: true,
+        voted: false,
+        votes: null,
+      });
+
+      // 로그인하지 않아도 볼 수 있습니다.
+      const guest = await get('/top10').expect(200);
+      expect(getIds(guest.body)).toEqual([...ids, recent]);
+      expect(guest.body.items[0].isMine).toBe(false);
+    });
+  });
+
   describe('상세', () => {
     it('로그인하지 않은 사람에게는 득표율을 보내지 않는다', async () => {
       const id = await createCase({

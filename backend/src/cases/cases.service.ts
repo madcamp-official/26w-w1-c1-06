@@ -12,6 +12,7 @@ import { ApiError } from '../common/api-error.js';
 import { DbService } from '../db/db.service.js';
 import { cases, comments, users, votes } from '../db/schema.js';
 import type { ListCasesDto } from './cases.dto.js';
+import { koreanToday } from './korean-today.js';
 
 const PAGE_SIZE = 9;
 
@@ -49,6 +50,23 @@ export class CasesService {
       items: rows.slice(0, PAGE_SIZE).map((row) => toCard(row, viewerId)),
       hasMore: rows.length > PAGE_SIZE,
     };
+  }
+
+  // 오늘의 고민을 보냅니다. 마감됐어도 다음 0시까지 그대로입니다.
+  async getToday(viewerId: number | null) {
+    const [row] = await this.selectCases(viewerId).where(
+      eq(cases.featuredOn, koreanToday),
+    );
+    return { item: row ? toCard(row, viewerId) : null };
+  }
+
+  // 재판 중인 고민을 투표수가 많은 순서로 10개까지 보냅니다.
+  async getTop10(viewerId: number | null) {
+    const rows = await this.selectCases(viewerId)
+      .where(eq(cases.status, 'OPEN'))
+      .orderBy(desc(cases.voteCount), desc(cases.createdAt), desc(cases.id))
+      .limit(10);
+    return { items: rows.map((row) => toCard(row, viewerId)) };
   }
 
   // 내가 쓴 고민
