@@ -60,10 +60,12 @@
 | GET | `/api/cases/{caseId}` | 누구나 | 고민 상세 |
 | DELETE | `/api/cases/{caseId}` | 글쓴이 | 고민 삭제 |
 | POST | `/api/cases/{caseId}/votes` | 로그인 | 투표 |
-| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 사람 | 댓글 |
+| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 로그인 사용자 | 댓글 |
 | POST | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 로그인 사용자 | 댓글 쓰기 |
 
 **결과를 볼 수 있는 사람**은 한 줄로 판단한다: `status가 OPEN이 아니다` 또는 `글쓴이다` 또는 `이 사건에 투표했다`. 글쓴이는 투표할 수 없지만 마감 전에도 결과를 보고 댓글을 쓸 수 있다.
+
+마감되면 로그인하지 않아도 득표율과 최종 결정은 볼 수 있지만, **댓글은 로그인해야 볼 수 있다.** 로그인하지 않았으면 `canSeeResult`가 `true`여도 댓글을 부르지 않는다.
 
 ---
 
