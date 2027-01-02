@@ -374,12 +374,14 @@ const list = await db
   .select({
     id: comments.id,
     nickname: users.nickname,
+    isAuthor: sql<boolean>`${comments.userId} = ${cases.authorId}`,
     choice: votes.choice, // 투표하지 않았으면 null
     body: comments.body,
     createdAt: comments.createdAt,
   })
   .from(comments)
   .innerJoin(users, eq(users.id, comments.userId))
+  .innerJoin(cases, eq(cases.id, comments.caseId))
   .leftJoin(votes, and(eq(votes.caseId, comments.caseId), eq(votes.userId, comments.userId)))
   .where(eq(comments.caseId, caseId))
   .orderBy(desc(comments.createdAt), desc(comments.id));

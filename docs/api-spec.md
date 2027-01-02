@@ -350,11 +350,12 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 ```json
 {
   "items": [
-    { "id": 55, "nickname": "익명의 수달", "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
+    { "id": 55, "nickname": "익명의 수달", "isAuthor": false, "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
   ]
 }
 ```
 
+- `isAuthor`: 고민을 올린 글쓴이가 쓴 댓글인지. `true`면 편 대신 "의뢰인"을 표시한다.
 - `choice`: 쓴 사람이 이 고민에 투표한 선택지. 투표하지 않았으면 `null`
 
 에러: `NOT_FOUND`, `RESULT_HIDDEN`
