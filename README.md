@@ -160,6 +160,7 @@ npm run dev
 ```
 
 http://localhost:3000/health 에 "백엔드와 DB에 연결됐어요."가 보이면 준비가 끝난 것입니다.
+API 문서(Swagger)는 http://localhost:4000/api/docs 에서 볼 수 있습니다.
 폴더 구조와 개발 방법은 [개발 가이드](docs/development.md)를 참고하세요.
 
 ### 기술 스택

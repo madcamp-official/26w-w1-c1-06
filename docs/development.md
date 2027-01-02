@@ -46,7 +46,7 @@ backend/
     cases/               고민 조회 API (목록, 상세)
     votes/               투표 API
     comments/            댓글 API (보기, 쓰기)
-    common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사)
+    common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사, Swagger 설정)
     health/              연결 확인 API
 ```
 
@@ -85,6 +85,14 @@ npx nest g service 이름
 ```
 
 API 주소 앞에는 `/api`가 자동으로 붙습니다. `@Controller('health')`의 주소는 `/api/health`입니다.
+
+새 API에는 Swagger 설명도 붙입니다. 제목이나 응답 모양을 빠뜨리면 `npm run test:e2e`가 실패합니다. 예시는 `votes.controller.ts`에 있습니다.
+
+- `@ApiTags('투표')`: 분류, `@ApiOperation({ summary })`: 제목
+- `@ApiOkResponse({ type })`, `@ApiCreatedResponse({ type })`: 응답 모양. 모양은 `dto.ts`에 클래스로 적고, 함수의 반환 타입(`Promise<...>`)에도 똑같이 적습니다.
+- `@ApiLogin()`: 로그인이 필요함, `@ApiErrors('NOT_FOUND')`: 날 수 있는 오류
+
+**API 문서를 보고 직접 불러 보기**: 백엔드를 켜고 http://localhost:4000/api/docs 를 엽니다.
 
 백엔드에서 내 파일을 import할 때는 경로 끝에 `.js`를 붙입니다. `.ts` 파일이어도 `.js`가 맞습니다.
 
