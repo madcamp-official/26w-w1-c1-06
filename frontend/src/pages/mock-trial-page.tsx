@@ -152,9 +152,11 @@ export function MockTrialPage() {
             />
           )}
           {stepIndex === 4 && choice && (
-            <ResultStep choice={choice} opinion={opinion.trim()} />
+            <ResultStep choice={choice} />
           )}
-          {stepIndex === LAST_STEP && choice && <DecisionStep choice={choice} />}
+          {stepIndex === LAST_STEP && choice && (
+            <DecisionStep choice={choice} opinion={opinion.trim()} />
+          )}
         </section>
 
         <div className="flex flex-col gap-5">
@@ -304,7 +306,7 @@ function countWithMine(choice: Choice) {
   return { votes, total: votes.a + votes.b + votes.neither };
 }
 
-function ResultStep({ choice, opinion }: { choice: Choice; opinion: string }) {
+function ResultStep({ choice }: { choice: Choice }) {
   const { votes, total } = countWithMine(choice);
 
   return (
@@ -314,11 +316,6 @@ function ResultStep({ choice, opinion }: { choice: Choice; opinion: string }) {
       </h3>
       <JuryBar votes={votes} />
       <ul>
-        {choice === "NEITHER" && (
-          <CommentItem
-            comment={{ nickname: "나", choice: "NEITHER", body: opinion }}
-          />
-        )}
         {example.comments.map((comment) => (
           <CommentItem key={comment.nickname} comment={comment} />
         ))}
@@ -327,7 +324,8 @@ function ResultStep({ choice, opinion }: { choice: Choice; opinion: string }) {
   );
 }
 
-function DecisionStep({ choice }: { choice: Choice }) {
+// 예시 재판은 언제나 A로 끝나므로, A를 고르고 쓴 의견만 판결에 함께 나옵니다.
+function DecisionStep({ choice, opinion }: { choice: Choice; opinion: string }) {
   const { votes, total } = countWithMine(choice);
 
   return (
@@ -341,6 +339,12 @@ function DecisionStep({ choice }: { choice: Choice }) {
           <p className="leading-[27px]">
             배심원 {total}명 중 {votes.a}명이 A를 골랐어요.
           </p>
+          {choice === "A" && opinion && (
+            <div className="leading-[27px]">
+              <p>배심원이 낸 의견:</p>
+              <p>“{opinion}”</p>
+            </div>
+          )}
         </div>
         <Stamp>판결완료</Stamp>
       </div>

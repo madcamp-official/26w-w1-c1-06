@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ConcernCardGrid } from "@/components/concern-card";
+import { ConcernCardGrid, EmptyText } from "@/components/concern-card";
 import { LoginBox } from "@/components/login-box";
 import { PageMain, PageTitle } from "@/components/page-main";
 import { CardsStatus, PageStatus } from "@/components/page-status";
 import { Pills } from "@/components/pills";
-import { getMyCases, getMyVotes } from "@/lib/api";
+import { getMyCases, getMyVotes, readyFeatures } from "@/lib/api";
 import { getRefetchInterval } from "@/lib/trial";
 import { useNow } from "@/lib/use-now";
 import { useUser } from "@/lib/use-user";
@@ -24,7 +24,7 @@ export function MyPage() {
   const query = useQuery({
     queryKey: ["cases", "my", tab],
     queryFn: tab === "written" ? getMyCases : getMyVotes,
-    enabled: Boolean(user.data?.user),
+    enabled: readyFeatures.myCases && Boolean(user.data?.user),
     refetchInterval: ({ state }) =>
       getRefetchInterval(state.data?.items ?? []),
   });
@@ -32,6 +32,15 @@ export function MyPage() {
 
   if (!user.data) return <PageStatus queries={[user]} />;
   if (!user.data.user) return <LoginBox next="/my" />;
+
+  if (!readyFeatures.myCases) {
+    return (
+      <PageMain>
+        <PageTitle>내 활동</PageTitle>
+        <EmptyText>내 활동은 준비 중이에요.</EmptyText>
+      </PageMain>
+    );
+  }
 
   return (
     <PageMain>

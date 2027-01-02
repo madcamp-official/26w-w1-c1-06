@@ -56,6 +56,7 @@ export type CaseDetail = {
   closesAt: string;
   votes: VoteCounts | null; // viewer.canSeeResult일 때만 있습니다.
   decision: string | null;
+  opinions: string[]; // 이긴 편의 최근 의견 2개까지. 판결 완료에만 있습니다.
   viewer: {
     isAuthor: boolean;
     myChoice: Choice | null;
@@ -64,10 +65,9 @@ export type CaseDetail = {
   };
 };
 
-// OPINION: "둘 다 아니다"에 쓴 의견 / COMMENT: 댓글
+// 댓글. 투표할 때 쓴 의견은 여기에 들어 있지 않습니다.
 export type CaseComment = {
-  type: "OPINION" | "COMMENT";
-  id: number; // type마다 따로 매겨집니다.
+  id: number;
   nickname: string;
   choice: Choice | null; // 투표하지 않고 쓴 댓글은 null
   body: string;
@@ -113,5 +113,5 @@ export const maxLengths = {
   body: 1000,
   option: 40,
   answer: 300,
-  comment: 300, // 댓글과 "둘 다 아니다"의 의견
+  comment: 300, // 댓글과 투표할 때 쓰는 의견
 };

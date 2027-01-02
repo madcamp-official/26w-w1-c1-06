@@ -1,10 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ApiError, deleteCase, getCase, getComments } from "@/lib/api";
+import {
+  ApiError,
+  deleteCase,
+  getCase,
+  getComments,
+  readyFeatures,
+} from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { getRefetchInterval, toCaseNumber, voteKeys } from "@/lib/trial";
-import type { CaseComment, CaseDetail } from "@/lib/types";
+import type { CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { Button, ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
@@ -31,7 +37,7 @@ export function ConcernDetail({ id }: { id: number }) {
   const comments = useQuery({
     queryKey: ["case", id, "comments"],
     queryFn: () => getComments(id),
-    enabled: Boolean(concern?.viewer.canSeeResult),
+    enabled: readyFeatures.comments && Boolean(concern?.viewer.canSeeResult),
   });
 
   // 보는 사이에 재판이 끝나거나 연장되면 댓글과 목록도 새로 받습니다.
@@ -69,10 +75,7 @@ export function ConcernDetail({ id }: { id: number }) {
           <p className="leading-[27px] whitespace-pre-line">{concern.body}</p>
 
           {concern.status === "CLOSED" && (
-            <FinalDecision
-              concern={concern}
-              comments={comments.data?.items ?? []}
-            />
+            <FinalDecision concern={concern} />
           )}
 
           <div className="pt-3">
@@ -94,7 +97,9 @@ export function ConcernDetail({ id }: { id: number }) {
 
         <aside className="flex flex-col gap-6 lg:row-span-2">
           <JuryPanel concern={concern} now={now} />
-          {concern.viewer.isAuthor && <DeleteButton id={id} />}
+          {concern.viewer.isAuthor && readyFeatures.deleteCase && (
+            <DeleteButton id={id} />
+          )}
         </aside>
 
         <CommentSection concern={concern} query={comments} />
@@ -152,21 +157,9 @@ function ConcernNotFound() {
 
 const resultTexts = { A: "A를", B: "B를", NEITHER: "둘 다 아니다를" };
 
-function FinalDecision({
-  concern,
-  comments,
-}: {
-  concern: CaseDetail;
-  comments: CaseComment[];
-}) {
-  const { result, votes } = concern;
+function FinalDecision({ concern }: { concern: CaseDetail }) {
+  const { result, votes, opinions } = concern;
   if (!result || !votes) return null;
-
-  // "둘 다 아니다"로 끝나면 배심원이 낸 최근 의견 2개를 함께 보여 줍니다.
-  const opinions =
-    result === "NEITHER"
-      ? comments.filter((comment) => comment.type === "OPINION").slice(0, 2)
-      : [];
 
   return (
     <section className="flex flex-wrap items-center justify-between gap-5 rounded-[14px] border-3 border-ink bg-white px-6 py-[26px] shadow-card">
@@ -182,8 +175,8 @@ function FinalDecision({
         {opinions.length > 0 && (
           <div className="leading-[27px]">
             <p>배심원이 낸 의견:</p>
-            {opinions.map((opinion) => (
-              <p key={opinion.id}>“{opinion.body}”</p>
+            {opinions.map((opinion, index) => (
+              <p key={index}>“{opinion}”</p>
             ))}
           </div>
         )}

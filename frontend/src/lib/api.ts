@@ -13,19 +13,31 @@ import type {
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 // 기본은 브라우저 안의 가짜 서버(mock/server.ts)가 모든 요청에 답합니다.
-// .env.local에 VITE_USE_MOCK="false"를 적으면 아래 readyApis는 진짜 백엔드를 부릅니다.
+// .env.local에 VITE_USE_MOCK="false"를 적으면 모든 요청이 진짜 백엔드로 갑니다.
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
-// 백엔드에 만들어진 API입니다. 새로 생길 때마다 한 줄씩 더하고, 나머지는 가짜 서버가 답합니다.
-// 고민 조회, 투표, 댓글처럼 같은 고민을 다루는 API는 한꺼번에 더해야 번호가 어긋나지 않습니다.
+// 백엔드에 만들어진 API입니다. 새로 생길 때마다 한 줄씩 더합니다.
+// 진짜 고민과 가짜 고민은 번호가 달라서 섞지 않습니다. 여기 없는 기능은 화면에 "준비 중"으로 나옵니다.
 const readyApis = [
   /^GET \/api\/me$/,
   /^POST \/api\/auth\/logout$/,
   /^POST \/api\/drafts(?:\/\d+\/(?:answer|publish))?$/,
+  /^GET \/api\/cases(?:\?.*)?$/,
+  /^GET \/api\/cases\/\d+$/,
+  /^POST \/api\/cases\/\d+\/votes$/,
 ];
 
 const isReady = (method: string, path: string) =>
-  !USE_MOCK && readyApis.some((api) => api.test(`${method} ${path}`));
+  USE_MOCK || readyApis.some((api) => api.test(`${method} ${path}`));
+
+// 아직 백엔드에 없을 수 있는 기능입니다. readyApis에 더하면 화면이 저절로 열립니다.
+export const readyFeatures = {
+  comments:
+    isReady("GET", "/api/cases/1/comments") &&
+    isReady("POST", "/api/cases/1/comments"),
+  deleteCase: isReady("DELETE", "/api/cases/1"),
+  myCases: isReady("GET", "/api/me/cases") && isReady("GET", "/api/me/votes"),
+};
 
 // 실패한 요청입니다. 코드는 code로 구분하고, message는 화면에 그대로 보여 줍니다.
 export class ApiError extends Error {
@@ -45,11 +57,13 @@ async function request<T>(
   path: string,
   body?: object,
 ): Promise<T> {
-  const real = isReady(method, path);
+  if (!isReady(method, path)) {
+    throw new ApiError("NOT_READY", "아직 준비 중인 기능이에요.");
+  }
   const signal = AbortSignal.timeout(path.startsWith("/api/drafts") ? 90_000 : 12_000);
   try {
     let response: Response;
-    if (real) {
+    if (!USE_MOCK) {
       response = await fetch(`${API_URL}${path}`, {
         method, signal, credentials: "include",
         headers: body && { "Content-Type": "application/json" },
@@ -57,8 +71,7 @@ async function request<T>(
       });
     } else {
       const { mockFetch } = await import("./mock/server");
-      const account = USE_MOCK ? undefined : (await getMe()).user;
-      response = await mockFetch(method, path, body, account);
+      response = await mockFetch(method, path, body);
     }
     if (!response.ok) {
       const error = await response.json().catch(() => null);
@@ -95,10 +108,27 @@ export async function goToGoogleLogin() {
 }
 
 // 고민 조회
-export const getTodayCase = () =>
-  request<{ item: CaseCard | null }>("GET", "/api/cases/today");
-export const getTop10 = () =>
-  request<{ items: CaseCard[] }>("GET", "/api/cases/top10");
+const byVotes: CaseListFilter = { status: "open", sort: "votes", category: null };
+
+// 오늘의 고민과 TOP 10 API가 생기기 전에는 투표수 순 목록으로 대신합니다.
+// TOP 10은 결과가 같지만, 오늘의 고민은 0시에 뽑은 것이 아니라 지금 1위입니다.
+export async function getTodayCase(): Promise<{ item: CaseCard | null }> {
+  if (isReady("GET", "/api/cases/today")) {
+    return request("GET", "/api/cases/today");
+  }
+  const { items } = await getCases(byVotes, 1);
+  return { item: items[0] ?? null };
+}
+
+export async function getTop10(): Promise<{ items: CaseCard[] }> {
+  if (isReady("GET", "/api/cases/top10")) {
+    return request("GET", "/api/cases/top10");
+  }
+  const first = await getCases(byVotes, 1);
+  const second = first.hasMore ? await getCases(byVotes, 2) : null;
+  return { items: [...first.items, ...(second?.items ?? [])].slice(0, 10) };
+}
+
 export const getCase = (id: number) =>
   request<CaseDetail>("GET", `/api/cases/${id}`);
 export const getMyCases = () =>
@@ -121,7 +151,7 @@ export function getCases(
 export const deleteCase = (id: number) =>
   request<void>("DELETE", `/api/cases/${id}`);
 
-// 투표, 의견과 댓글
+// 투표와 댓글
 export const vote = (
   id: number,
   input: { choice: Choice; opinion?: string },
