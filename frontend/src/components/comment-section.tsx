@@ -6,6 +6,7 @@ import {
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { addComment } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
@@ -42,7 +43,11 @@ export function CommentSection({
           <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
         </div>
       )}
-      {query.data ? (
+      {query.data?.items.length === 0 ? (
+        <p className="py-4 leading-[27px] text-ink-soft">
+          아직 의견과 댓글이 없어요.
+        </p>
+      ) : query.data ? (
         <ul>
           {query.data.items.map((comment) => (
             <CommentItem
@@ -149,6 +154,7 @@ function CommentForm({ concernId }: { concernId: number }) {
     mutationFn: (body: string) => addComment(concernId, body),
     onSuccess: async (_, submitted) => {
       setText((current) => current.trim() === submitted ? "" : current);
+      showToast("댓글을 남겼어요.");
       // 홈과 목록 카드의 댓글 수도 다음에 볼 때 새로 받습니다.
       void queryClient.invalidateQueries({ queryKey: ["cases"] });
       await queryClient.invalidateQueries({ queryKey: ["case", concernId] });

@@ -48,6 +48,11 @@ export function AskAgain({
             <Button type="submit" disabled={isChecking || answer.trim() === ""}>
               {isChecking ? "확인하는 중" : "답 보내기"}
             </Button>
+            {isChecking && (
+              <p role="status" className="leading-[27px] text-ink-soft">
+                답을 읽고 다시 살펴보고 있어요.
+              </p>
+            )}
           </fieldset>
         </form>
       </NoticeCard>

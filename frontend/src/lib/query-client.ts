@@ -12,6 +12,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     // 실패하면 바로 "다시 시도하기"를 보여 줍니다.
     queries: { retry: false },
+    // 인터넷이 끊겼을 때 투표나 댓글을 쌓아 두었다가 몰래 보내지 않고 바로 실패를 알립니다.
+    mutations: { networkMode: "always" },
   },
 });
 

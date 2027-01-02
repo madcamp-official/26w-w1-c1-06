@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router";
+import { showToast } from "@/lib/toast";
 import { logoutAndReload, useUser } from "@/lib/use-user";
 
 const linkStyle =
@@ -17,7 +18,11 @@ const menus = [
 export function SiteHeader() {
   const { pathname, search } = useLocation();
   const user = useUser();
-  const logout = useMutation({ mutationFn: logoutAndReload });
+  const logout = useMutation({
+    mutationFn: logoutAndReload,
+    onError: () =>
+      showToast("로그아웃하지 못했어요. 다시 시도해 주세요.", true),
+  });
 
   // 로그인한 뒤 보던 화면으로 돌아오도록 지금 주소를 함께 보냅니다.
   const loginPath =
@@ -65,7 +70,7 @@ export function SiteHeader() {
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
             >
-              로그아웃
+              {logout.isPending ? "나가는 중" : "로그아웃"}
             </button>
           ) : (
             <Link

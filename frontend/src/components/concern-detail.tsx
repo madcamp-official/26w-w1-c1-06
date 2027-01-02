@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError, deleteCase, getCase, getComments } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { getRefetchInterval, toCaseNumber, voteKeys } from "@/lib/trial";
 import type { CaseComment, CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
@@ -201,6 +202,7 @@ function DeleteButton({ id }: { id: number }) {
     mutationFn: () => deleteCase(id),
     onSuccess: async () => {
       await navigate("/my");
+      showToast("고민을 삭제했어요.");
       queryClient.removeQueries({ queryKey: ["case", id] });
       await queryClient.invalidateQueries({ queryKey: ["cases"] });
     },

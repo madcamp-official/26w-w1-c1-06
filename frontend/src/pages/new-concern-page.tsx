@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import { ButtonLink } from "@/components/button";
+import { Button, ButtonLink } from "@/components/button";
 import { NoticeCard } from "@/components/notice-card";
 import { LoginBox } from "@/components/login-box";
 import { ConcernForm } from "@/components/new-concern/concern-form";
@@ -23,6 +23,7 @@ import {
   type CheckedOptions,
   type Question,
 } from "@/lib/draft";
+import { showToast } from "@/lib/toast";
 import { maxLengths, type DraftInput, type ReviewResult } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
 
@@ -170,6 +171,7 @@ function DraftEditor({ userId }: { userId: number }) {
             return;
           }
           void navigate(`/concerns/${result.caseId}`);
+          showToast("재판이 열렸어요. 24시간 동안 투표를 받아요.");
           return;
         }
         // 고친 선택지가 통과하지 못했습니다. "다시 쓰기"를 위해 쓴 선택지를 남깁니다.
@@ -189,7 +191,15 @@ function DraftEditor({ userId }: { userId: number }) {
       <PageMain>
         <NoticeCard title="공개 여부를 확인할 수 없어요" description="이미 공개됐거나 다른 창에서 초안이 바뀌었을 수 있어요.">
           <ButtonLink to="/">홈으로 가기</ButtonLink>
-          <button onClick={() => { setPublishUncertain(false); if (step.name === "confirm") startOver(step); }}>작성 내용으로 돌아가기</button>
+          <Button
+            variant="light"
+            onClick={() => {
+              setPublishUncertain(false);
+              if (step.name === "confirm") startOver(step);
+            }}
+          >
+            작성 내용으로 돌아가기
+          </Button>
         </NoticeCard>
       </PageMain>
     );

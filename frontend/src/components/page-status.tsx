@@ -1,4 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useOnline } from "@/lib/use-online";
 import { Button } from "./button";
 import { NoticeCard } from "./notice-card";
 import { PageMain } from "./page-main";
@@ -23,11 +24,17 @@ function LoadingText() {
 }
 
 function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  const isOnline = useOnline();
+
   return (
     <div className="mx-auto w-full max-w-[440px]">
       <NoticeCard
         title="고민을 불러오지 못했어요"
-        description="인터넷 연결을 확인하고 다시 시도해 주세요."
+        description={
+          isOnline
+            ? "서버가 응답하지 않아요. 잠시 후 다시 시도해 주세요."
+            : "인터넷 연결을 확인하고 다시 시도해 주세요."
+        }
       >
         <Button onClick={onRetry}>다시 시도하기</Button>
       </NoticeCard>

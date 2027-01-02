@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { vote } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { maxLengths, type CaseDetail, type Choice } from "@/lib/types";
 import { Button, ButtonLink } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -166,6 +167,7 @@ export function VoteForm({ concern }: { concern: CaseDetail }) {
     // 투표한 뒤의 고민이 답으로 옵니다. 배심원석이 결과로 바뀌면서 확인 창도 사라집니다.
     onSuccess: (voted) => {
       queryClient.setQueryData(caseKey, voted);
+      showToast("투표했어요. 배심원들의 선택을 확인해 보세요.");
       return queryClient.invalidateQueries({ queryKey: ["cases"] });
     },
     // 그사이 마감됐거나 로그인이 풀렸을 수 있어 고민을 다시 불러옵니다.
