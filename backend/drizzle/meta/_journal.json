@@ -22,6 +22,13 @@
       "when": 1798866546748,
       "tag": "0002_allow_opinion_on_all_votes",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798879161101,
+      "tag": "0003_add_comment_replies",
+      "breakpoints": true
     }
   ]
 }

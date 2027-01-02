@@ -49,6 +49,29 @@ describe('댓글 (e2e)', () => {
       .set('Cookie', cookie)
       .send({ body });
 
+  const reply = (cookie: string, parentId: unknown, id = caseId) =>
+    request(app.getHttpServer())
+      .post(`/api/cases/${id}/comments`)
+      .set('Cookie', cookie)
+      .send({ body: '답글', parentId });
+
+  const createOtherCase = async () => {
+    const [other] = await db
+      .insert(cases)
+      .values({
+        authorId: juror.id,
+        category: 'WORK',
+        title: '다른 고민',
+        body: '내용',
+        optionA: 'A',
+        optionB: 'B',
+        verdictA: 'A',
+        verdictB: 'B',
+      })
+      .returning({ id: cases.id });
+    return other;
+  };
+
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
@@ -88,10 +111,11 @@ describe('댓글 (e2e)', () => {
     await app.close();
   });
 
-  it('투표한 사람과 글쓴이는 마감 전에도 쓰고, 최신순으로 본다', async () => {
+  it('투표한 사람과 글쓴이는 마감 전에도 쓰고, 오래된 순으로 본다', async () => {
     const first = await write(juror.cookie, ' 이유를 물어봤나요? ').expect(201);
     expect(first.body).toEqual({
       id: expect.any(Number),
+      parentId: null,
       nickname: '익명의 수달',
       isAuthor: false,
       choice: 'B',
@@ -107,7 +131,7 @@ describe('댓글 (e2e)', () => {
     });
 
     // 투표할 때 적은 의견은 댓글에 나오지 않습니다.
-    const items = [second.body, first.body];
+    const items = [first.body, second.body];
     for (const { cookie } of [juror, author]) {
       const res = await getComments(cookie).expect(200);
       expect(res.body).toEqual({ items });
@@ -146,19 +170,7 @@ describe('댓글 (e2e)', () => {
   });
 
   it('다른 고민의 댓글과 투표는 섞이지 않는다', async () => {
-    const [other] = await db
-      .insert(cases)
-      .values({
-        authorId: juror.id,
-        category: 'WORK',
-        title: '다른 고민',
-        body: '내용',
-        optionA: 'A',
-        optionB: 'B',
-        verdictA: 'A',
-        verdictB: 'B',
-      })
-      .returning({ id: cases.id });
+    const other = await createOtherCase();
     await write(juror.cookie, '이 고민의 댓글').expect(201);
     await write(juror.cookie, '다른 고민의 댓글', other.id).expect(201);
 
@@ -166,6 +178,56 @@ describe('댓글 (e2e)', () => {
     expect(res.body.items).toMatchObject([
       { body: '다른 고민의 댓글', isAuthor: true, choice: null },
     ]);
+  });
+
+  it('댓글에 답글을 달면 parentId로 원댓글을 알려 주고, 댓글 수에 넣는다', async () => {
+    const root = await write(juror.cookie, '원댓글').expect(201);
+    const next = await write(juror.cookie, '다음 댓글').expect(201);
+    const answer = await reply(author.cookie, root.body.id).expect(201);
+    expect(answer.body).toMatchObject({
+      parentId: root.body.id,
+      isAuthor: true,
+      body: '답글',
+    });
+
+    const list = await getComments(juror.cookie).expect(200);
+    expect(list.body).toEqual({ items: [root.body, next.body, answer.body] });
+    const detail = await request(app.getHttpServer()).get(
+      `/api/cases/${caseId}`,
+    );
+    expect(detail.body.commentCount).toBe(3);
+  });
+
+  it('parentId가 null이면 댓글로 저장한다', async () => {
+    const res = await reply(juror.cookie, null).expect(201);
+    expect(res.body.parentId).toBeNull();
+  });
+
+  it('없는 댓글, 답글, 다른 고민의 댓글에는 답글을 달 수 없다', async () => {
+    const other = await createOtherCase();
+    const root = await write(juror.cookie, '원댓글').expect(201);
+    const answer = await reply(juror.cookie, root.body.id).expect(201);
+    const foreign = await write(juror.cookie, '댓글', other.id).expect(201);
+    for (const id of [2147483647, answer.body.id, foreign.body.id]) {
+      const res = await reply(juror.cookie, id).expect(404);
+      expect(res.body.code).toBe('NOT_FOUND');
+    }
+    expect(await db.$count(comments, eq(comments.caseId, caseId))).toBe(2);
+  });
+
+  it.each([0, -1, 1.5, 2147483648, '1', 'abc', true])(
+    '잘못된 parentId는 VALIDATION_ERROR: %s',
+    async (parentId) => {
+      const res = await reply(juror.cookie, parentId).expect(400);
+      expect(res.body.code).toBe('VALIDATION_ERROR');
+    },
+  );
+
+  it('답글이 달린 댓글이 있어도 고민을 지울 수 있다', async () => {
+    const root = await write(juror.cookie, '원댓글').expect(201);
+    await reply(author.cookie, root.body.id).expect(201);
+    await db.delete(cases).where(eq(cases.id, caseId));
+    expect(await db.$count(comments, eq(comments.caseId, caseId))).toBe(0);
   });
 
   it.each([undefined, null, 1, '', '  ', '가'.repeat(301)])(
