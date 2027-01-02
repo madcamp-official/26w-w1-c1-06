@@ -1,5 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { and, desc, eq, getTableColumns, isNotNull, ne } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  getTableColumns,
+  isNotNull,
+  ne,
+  type SQL,
+} from 'drizzle-orm';
 import { ApiError } from '../common/api-error.js';
 import { DbService } from '../db/db.service.js';
 import { cases, comments, users, votes } from '../db/schema.js';
@@ -41,6 +49,28 @@ export class CasesService {
       items: rows.slice(0, PAGE_SIZE).map((row) => toCard(row, viewerId)),
       hasMore: rows.length > PAGE_SIZE,
     };
+  }
+
+  // 내가 쓴 고민
+  listWritten(userId: number) {
+    return this.listMine(userId, eq(cases.authorId, userId));
+  }
+
+  // 내가 투표한 고민
+  listVoted(userId: number) {
+    return this.listMine(userId, isNotNull(votes.id));
+  }
+
+  // 재판 중인 것부터, 그 안에서는 투표수가 많은 순서로 모두 보냅니다.
+  private async listMine(userId: number, where: SQL) {
+    const rows = await this.selectCases(userId)
+      .where(where)
+      .orderBy(
+        desc(eq(cases.status, 'OPEN')),
+        desc(cases.voteCount),
+        desc(cases.id),
+      );
+    return { items: rows.map((row) => toCard(row, userId)) };
   }
 
   async getDetail(viewerId: number | null, caseId: number) {
