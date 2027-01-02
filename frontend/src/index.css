@@ -35,10 +35,9 @@
   --font-sans: "Noto Sans KR Variable", sans-serif;
   --font-stamp: "Nanum Myeongjo", serif; /* 로고와 판결 도장에만 씁니다 */
 
-  /* 흐리지 않은 검정 그림자 */
-  --shadow-button: 4px 4px 0 var(--color-ink);
-  --shadow-card: 6px 6px 0 var(--color-ink);
-  --shadow-hero: 10px 10px 0 var(--color-ink);
+  --shadow-button: none;
+  --shadow-card: none;
+  --shadow-hero: none;
 }
 
 /* 제목용 굵은 글꼴입니다. 이 글꼴에 없는 글자는 본문 글꼴의 굵은 글씨로 나옵니다. */

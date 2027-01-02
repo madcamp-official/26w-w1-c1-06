@@ -30,7 +30,7 @@ export function SiteHeader() {
       <div className="mx-auto flex min-h-[71px] max-w-[1168px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-6 py-2">
         <Link to="/" className="flex items-center gap-3">
           <CourthouseIcon />
-          <span className="font-stamp text-[22px] leading-8 font-extrabold tracking-tight sm:text-2xl">
+          <span className="font-stamp text-[24px] leading-8 font-extrabold tracking-tight sm:text-[26px]">
             익명 고민 재판소
           </span>
         </Link>
@@ -46,7 +46,7 @@ export function SiteHeader() {
                 key={to}
                 to={to}
                 aria-current={isCurrent ? "page" : undefined}
-                className={`${linkStyle} ${isCurrent ? "text-side-a" : ""}`}
+                className={linkStyle}
               >
                 {name}
               </Link>
@@ -85,7 +85,7 @@ export function SiteHeader() {
 // 법원 건물 모양의 로고
 function CourthouseIcon() {
   return (
-    <svg viewBox="0 0 34 32" aria-hidden className="w-[34px] shrink-0 fill-ink">
+    <svg viewBox="0 0 34 32" aria-hidden className="w-[38px] shrink-0 fill-ink">
       <path d="M17 1 32 9.5V12H2V9.5Z" />
       <path d="M6 14h4.5v10H6zM14.75 14h4.5v10h-4.5zM23.5 14H28v10h-4.5z" />
       <path d="M3 25.5h28V28H3zM1 29h32v2.5H1z" />
