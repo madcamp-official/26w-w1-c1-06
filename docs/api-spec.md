@@ -75,7 +75,7 @@
 
 ### GET /api/auth/google
 
-`fetch`가 아니라 화면 이동으로 연다. 구글 로그인 화면으로 넘어간다.
+`fetch`가 아니라 화면 이동으로 연다. 구글의 계정 고르는 화면으로 넘어간다.
 
 ### GET /api/auth/google/callback
 
