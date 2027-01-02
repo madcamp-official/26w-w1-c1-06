@@ -51,6 +51,15 @@ export class CasesService {
     };
   }
 
+  // 재판 중인 고민을 투표수가 많은 순서로 10개까지 보냅니다.
+  async getTop10(viewerId: number | null) {
+    const rows = await this.selectCases(viewerId)
+      .where(eq(cases.status, 'OPEN'))
+      .orderBy(desc(cases.voteCount), desc(cases.createdAt), desc(cases.id))
+      .limit(10);
+    return { items: rows.map((row) => toCard(row, viewerId)) };
+  }
+
   // 내가 쓴 고민
   listWritten(userId: number) {
     return this.listMine(userId, eq(cases.authorId, userId));

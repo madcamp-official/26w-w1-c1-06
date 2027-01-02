@@ -29,6 +29,13 @@ export class CasesController {
     return this.casesService.list(viewerId, query);
   }
 
+  // today와 top10은 :caseId보다 위에 있어야 고민 번호로 읽히지 않습니다.
+  // GET /api/cases/top10
+  @Get('top10')
+  getTop10(@ViewerId() viewerId: number | null) {
+    return this.casesService.getTop10(viewerId);
+  }
+
   // GET /api/cases/13
   @Get(':caseId')
   getDetail(
