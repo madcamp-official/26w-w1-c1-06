@@ -124,7 +124,7 @@ export class CasesService {
       )
       .orderBy(desc(votes.createdAt), desc(votes.id))
       .limit(2);
-    return rows.map(({ opinion }) => opinion);
+    return rows.map(({ opinion }) => opinion!); // null은 위에서 뺐습니다.
   }
 
   // 고민에 글쓴이 별명, 내 투표, 댓글 수를 붙여서 가져옵니다.
@@ -180,11 +180,7 @@ function toCard(row: CaseRow, viewerId: number | null) {
 }
 
 // 상세 모양으로 바꿉니다. 득표율은 결과를 볼 수 있는 사람에게만 보냅니다.
-function toDetail(
-  row: CaseRow,
-  viewerId: number | null,
-  opinions: (string | null)[],
-) {
+function toDetail(row: CaseRow, viewerId: number | null, opinions: string[]) {
   const { myChoice } = row;
   const isOpen = row.status === 'OPEN';
   const isAuthor = row.authorId === viewerId;

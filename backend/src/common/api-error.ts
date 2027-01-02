@@ -1,7 +1,7 @@
 import { HttpException } from '@nestjs/common';
 
 // API가 돌려주는 오류입니다. 코드와 문구의 기준은 docs/api-spec.md 1장입니다.
-const errors = {
+export const apiErrors = {
   VALIDATION_ERROR: [400, '입력한 내용을 확인해 주세요.'],
   LOGIN_REQUIRED: [401, '로그인이 필요해요.'],
   OWN_CASE: [403, '내 고민에는 투표할 수 없어요.'],
@@ -14,9 +14,11 @@ const errors = {
   AI_UNAVAILABLE: [503, '잠시 후 다시 시도해 주세요.'],
 } as const;
 
+export type ErrorCode = keyof typeof apiErrors;
+
 // 사용 예: throw new ApiError('NOT_FOUND');
 export class ApiError extends HttpException {
-  constructor(code: keyof typeof errors, message: string = errors[code][1]) {
-    super({ code, message }, errors[code][0]);
+  constructor(code: ErrorCode, message: string = apiErrors[code][1]) {
+    super({ code, message }, apiErrors[code][0]);
   }
 }

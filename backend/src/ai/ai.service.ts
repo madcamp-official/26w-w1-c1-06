@@ -23,7 +23,11 @@ const categoryNames: Record<Category, string> = {
   FAMILY: '가족',
 };
 
-const rejectReasons = ['PROHIBITED', 'PERSONAL_INFO', 'CANNOT_SPLIT'] as const;
+export const rejectReasons = [
+  'PROHIBITED',
+  'PERSONAL_INFO',
+  'CANNOT_SPLIT',
+] as const;
 type RejectReason = (typeof rejectReasons)[number];
 
 type Concern = {

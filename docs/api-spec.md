@@ -2,6 +2,8 @@
 
 프론트엔드와 백엔드가 주고받는 REST API. Gemini 호출은 [ai-spec.md](ai-spec.md)에 있다.
 
+백엔드를 켜면 Swagger 화면(`http://localhost:4000/api/docs`)에서 직접 불러 볼 수 있다. 이 문서를 고치면 코드의 Swagger 설명도 함께 고친다.
+
 ## 1. 공통 규칙
 
 - 주소는 모두 `/api`로 시작한다. 요청과 응답은 JSON이다. NestJS에서는 `setGlobalPrefix('api')`로 한 번에 붙인다.
