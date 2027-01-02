@@ -89,14 +89,16 @@ export function CommentSection({
   );
 }
 
+type ThreadComment = CommentText & Pick<CaseComment, "id">;
+
 function CommentThread({
   concernId,
   root,
   replies,
 }: {
   concernId: number;
-  root: CaseComment;
-  replies: CaseComment[];
+  root: ThreadComment;
+  replies: ThreadComment[];
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -111,7 +113,7 @@ function CommentThread({
         {open ? "답글 취소" : "답글 달기"}
       </button>
       {(open || replies.length > 0) && (
-        <div className="ml-2 border-l-2 border-ink pl-3 sm:ml-6 sm:pl-5">
+        <div className="ml-3 border-l-4 border-solid border-ink pl-4 sm:ml-8 sm:pl-5">
           <ul>
             {replies.map((reply) => (
               <li key={reply.id} className="py-3">
@@ -157,21 +159,25 @@ function CommentContent({ comment }: { comment: CommentText }) {
 }
 
 // 흐리게 깔아 두는 가짜 댓글입니다. 진짜 댓글은 여기에 넣지 않습니다.
-const previewComments: CommentText[] = [
+const previewComments: ThreadComment[] = [
   {
-    nickname: "익명의 배심원",
+    id: 1,
+    nickname: "익명의 수달",
     choice: "A",
-    body: "투표하면 배심원들의 의견을 읽을 수 있어요.",
+    body: "저라면 먼저 만나서 솔직하게 이야기할 것 같아요.",
   },
   {
-    nickname: "익명의 배심원",
-    choice: "NEITHER",
-    body: "다른 생각이 있다면 직접 남길 수도 있어요.",
+    id: 2,
+    nickname: "익명의 토끼",
+    isAuthor: true,
+    choice: null,
+    body: "그렇게 생각해 볼 수도 있겠네요. 감사합니다!",
   },
   {
-    nickname: "익명의 배심원",
+    id: 3,
+    nickname: "익명의 고양이",
     choice: "B",
-    body: "먼저 내 생각대로 하나를 골라 보세요.",
+    body: "조금 더 시간을 두고 생각해 보는 건 어떨까요?",
   },
 ];
 
@@ -198,9 +204,18 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
         <Locked
           preview={
             <ul>
-              {previewComments.map((comment) => (
-                <CommentItem key={comment.body} comment={comment} />
-              ))}
+              <CommentThread
+                concernId={concern.id}
+                root={previewComments[0]}
+                replies={concern.commentCount > 1 ? [previewComments[1]] : []}
+              />
+              {concern.commentCount > 2 && (
+                <CommentThread
+                  concernId={concern.id}
+                  root={previewComments[2]}
+                  replies={[]}
+                />
+              )}
             </ul>
           }
         >
@@ -223,7 +238,7 @@ function CommentForm({
   onSaved,
 }: {
   concernId: number;
-  parent?: CaseComment;
+  parent?: Pick<CaseComment, "id" | "nickname">;
   onSaved?: () => void;
 }) {
   const queryClient = useQueryClient();
