@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ConcernDraft } from "@/lib/draft";
+import { isSameOption, sameOptionError } from "@/lib/draft";
 import { categories, categoryLabels, maxLengths } from "@/lib/types";
 import { Button } from "../button";
 import { ConfirmDialog } from "../confirm-dialog";
@@ -49,12 +50,13 @@ export function ConcernForm({
     category: draft.category ? "" : "카테고리를 골라 주세요.",
     title: draft.title.trim() ? "" : "제목을 적어 주세요.",
     body: draft.body.trim() ? "" : "고민 내용을 적어 주세요.",
+    options: isSameOption(draft.optionA, draft.optionB) ? sameOptionError : "",
   };
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (isChecking) return;
-    if (errors.category || errors.title || errors.body) {
+    if (Object.values(errors).some(Boolean)) {
       setShowErrors(true);
       return;
     }
@@ -156,6 +158,10 @@ export function ConcernForm({
               />
             </div>
           </div>
+
+          {showErrors && errors.options && (
+            <ErrorText>{errors.options}</ErrorText>
+          )}
 
           {error && <ErrorText>{error}</ErrorText>}
           {isChecking && (

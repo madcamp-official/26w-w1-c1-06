@@ -47,6 +47,13 @@ export function isEmptyDraft(draft: ConcernDraft): boolean {
   return Object.values(draft).every((value) => !value);
 }
 
+// 글자까지 똑같은 선택지로는 투표할 수 없어서 보내기 전에 알려 줍니다.
+export const sameOptionError = "A와 B를 서로 다르게 적어 주세요.";
+
+export function isSameOption(a: string, b: string): boolean {
+  return a.trim() !== "" && a.trim() === b.trim();
+}
+
 export function loadDraft(userId: number): SavedDraft {
   try {
     // 이전 공용 초안은 소유자를 알 수 없어 복구하지 않습니다.

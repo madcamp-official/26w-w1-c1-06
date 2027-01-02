@@ -1,5 +1,9 @@
 import { useState } from "react";
-import type { DraftOption } from "@/lib/draft";
+import {
+  isSameOption,
+  sameOptionError,
+  type DraftOption,
+} from "@/lib/draft";
 import { maxLengths, type Category } from "@/lib/types";
 import { Button } from "../button";
 import { CategoryChip, Chip } from "../chip";
@@ -52,6 +56,7 @@ export function ConfirmOptions({
   const [editing, setEditing] = useState<"A" | "B" | null>(null);
   // 수정해도 제목은 처음 그대로 둡니다.
   const [heading] = useState(() => getHeading(a, b));
+  const isSame = isSameOption(a.text, b.text);
 
   return (
     <>
@@ -88,7 +93,11 @@ export function ConfirmOptions({
         />
       </div>
 
-      {error && <ErrorText>{error}</ErrorText>}
+      {isSame ? (
+        <ErrorText>{sameOptionError}</ErrorText>
+      ) : (
+        error && <ErrorText>{error}</ErrorText>
+      )}
       {isOpening && (
         <p role="status" className="leading-[27px] text-ink-soft">
           재판관들이 판결문을 쓰고 있어요. 30초쯤 걸릴 수 있어요.
@@ -97,7 +106,7 @@ export function ConfirmOptions({
       <div className="flex gap-2.5">
         <Button
           className="w-[180px]"
-          disabled={editing !== null || isOpening}
+          disabled={editing !== null || isOpening || isSame}
           onClick={onOpen}
         >
           {isOpening ? "여는 중" : "재판 열기"}
