@@ -5,9 +5,9 @@ import { showToast } from "@/lib/toast";
 import { logoutAndReload, useUser } from "@/lib/use-user";
 
 const linkStyle =
-  "rounded-[10px] px-1.5 py-2 leading-[27px] font-bold whitespace-nowrap hover:bg-surface md:px-3.5";
+  "rounded-[10px] px-1.5 py-2 leading-[27px] font-bold whitespace-nowrap hover:bg-surface lg:px-3.5";
 const loginStyle =
-  "max-md:absolute max-md:right-3 max-md:top-2 rounded-[10px] border-3 border-ink bg-white px-1.5 py-1 leading-[27px] font-bold whitespace-nowrap shadow-button hover:bg-surface active:translate-1 active:shadow-none sm:px-4";
+  "max-lg:absolute max-lg:right-3 sm:max-lg:right-6 max-lg:top-2 rounded-[10px] border-3 border-ink bg-white px-1.5 py-1 leading-[27px] font-bold whitespace-nowrap shadow-button hover:bg-surface active:translate-1 active:shadow-none sm:px-4";
 
 const menus = [
   { to: "/mock", name: "모의 재판" },
@@ -34,15 +34,15 @@ export function SiteHeader() {
 
   return (
     <header className="border-b-4 border-ink bg-white">
-      <div className="relative mx-auto flex min-h-[71px] max-w-[1168px] flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 sm:px-6 py-2">
-        <Link to="/" className="flex items-center gap-3">
+      <div className="relative mx-auto flex min-h-[71px] max-w-[1168px] flex-wrap items-center justify-between gap-x-2 gap-y-2 px-3 sm:px-6 py-2">
+        <Link to="/" className="flex min-h-11 items-center gap-2 sm:gap-3">
           <CourthouseIcon />
           <span className="font-stamp text-[24px] max-[360px]:text-[20px] leading-8 font-extrabold tracking-tight sm:text-[26px]">
             익명 고민 재판소
           </span>
         </Link>
 
-        <nav className="max-md:w-full max-md:justify-between -mx-1.5 flex flex-wrap items-center text-[13px] min-[360px]:text-sm max-[360px]:[&>*]:px-1 max-[360px]:[&>*]:tracking-tight md:mx-0 md:gap-2 md:text-base">
+        <nav className="max-lg:w-full max-lg:justify-between flex flex-wrap items-center gap-x-0.5 gap-y-1 text-xs min-[360px]:text-sm max-[360px]:[&>*]:px-0.5 max-[360px]:[&>*]:tracking-tight sm:gap-x-2 lg:gap-2 lg:text-base">
           {menus.map(({ to, name }) => {
             // 고민 접수(/concerns/new)에는 따로 버튼이 있습니다.
             const isCurrent =
@@ -64,7 +64,7 @@ export function SiteHeader() {
           })}
           <Link
             to="/concerns/new"
-            className="rounded-[10px] border-3 border-ink bg-stamp px-1.5 py-1 leading-[27px] font-bold mr-1 whitespace-nowrap text-white shadow-button hover:bg-[#c22921] active:translate-1 active:shadow-none sm:mr-3 sm:px-4"
+            className="rounded-[10px] border-3 border-ink bg-stamp px-1.5 py-1 leading-[27px] font-bold whitespace-nowrap text-white shadow-button hover:bg-[#c22921] active:translate-1 active:shadow-none lg:mr-3 sm:px-4"
           >
             고민 접수
           </Link>

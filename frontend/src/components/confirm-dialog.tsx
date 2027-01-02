@@ -41,23 +41,23 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!isBusy) onCancel();
       }}
-      className="m-auto w-[calc(100%-48px)] max-w-[440px] rounded-[14px] border-3 border-ink bg-white p-7 text-ink shadow-card backdrop:bg-ink/45"
+      className="m-auto w-[calc(100%-48px)] max-w-[440px] rounded-[14px] border-3 border-ink bg-white p-4 sm:p-7 text-ink shadow-card backdrop:bg-ink/45"
     >
       <div className="flex flex-col gap-3.5">
         <h2 className="font-title text-[28px] leading-9">{title}</h2>
         {children}
         <p className="leading-[27px] text-ink-soft">{description}</p>
         {error && <ErrorText>{error}</ErrorText>}
-        <div className="mt-1 flex gap-2.5">
+        <div className="mt-1 flex gap-2.5 max-[420px]:flex-col">
           <Button
             variant="light"
-            className="flex-1"
+            className="min-[420px]:flex-1"
             disabled={isBusy}
             onClick={onCancel}
           >
             {cancelText}
           </Button>
-          <Button className="flex-1" disabled={isBusy} onClick={onConfirm}>
+          <Button className="min-[420px]:flex-1" disabled={isBusy} onClick={onConfirm}>
             {confirmText}
           </Button>
         </div>

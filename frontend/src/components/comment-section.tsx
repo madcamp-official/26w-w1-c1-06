@@ -106,7 +106,7 @@ function CommentThread({
       <CommentContent comment={root} />
       <button
         type="button"
-        className="min-h-10 cursor-pointer text-sm font-bold underline underline-offset-4"
+        className="min-h-11 cursor-pointer text-sm font-bold underline underline-offset-4"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -144,15 +144,15 @@ export function CommentItem({ comment }: { comment: CommentText }) {
 
 function CommentContent({ comment }: { comment: CommentText }) {
   return (
-    <div className="flex items-start gap-3.5 [overflow-wrap:anywhere]">
+    <div className="flex items-start gap-3.5 max-sm:grid max-sm:grid-cols-[auto_1fr] max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1.5">
       {comment.isAuthor ? (
         <Chip>의뢰인</Chip>
       ) : (
         comment.choice && <ChoiceChip choice={comment.choice} />
       )}
-      <div className="min-w-0">
+      <div className="min-w-0 max-sm:contents">
         <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
-        <p className="leading-[27px] whitespace-pre-line">{comment.body}</p>
+        <p className="col-span-full leading-[27px] whitespace-pre-line">{comment.body}</p>
       </div>
     </div>
   );
@@ -277,7 +277,7 @@ function CommentForm({
         <Button
           type="submit"
           disabled={save.isPending || text.trim() === ""}
-          className="my-[18px] w-[140px]"
+          className="my-[18px] w-full sm:w-[140px]"
         >
           {save.isPending
             ? "남기는 중"
