@@ -36,7 +36,7 @@ describe('AiService', () => {
     });
   });
 
-  it('되묻기는 선택지를 둘 다 비운 첫 검사에서만 한다', async () => {
+  it('둘 다 비웠을 때만 한 번 되묻고, 하나라도 썼으면 반려하지 않는다', async () => {
     generateJson.mockResolvedValue({ outcome: 'NEED_MORE', reason: 'NONE' });
     const cannotSplit = { outcome: 'REJECTED', reason: 'CANNOT_SPLIT' };
 
@@ -46,7 +46,42 @@ describe('AiService', () => {
     await expect(service.review(concern, true)).resolves.toEqual(cannotSplit);
     await expect(
       service.review({ ...concern, optionB: '내가 쓴 B' }, false),
-    ).resolves.toEqual(cannotSplit);
+    ).rejects.toThrow(ApiError);
+  });
+
+  describe('선택지를 둘 다 직접 썼으면', () => {
+    const written = { ...concern, optionA: '사과한다', optionB: '미안해한다' };
+
+    it.each([
+      { outcome: 'REJECTED', reason: 'CANNOT_SPLIT' },
+      { outcome: 'NEED_MORE', reason: 'NONE' },
+    ])('AI가 나누지 못했다고 해도 통과시킨다: $outcome', async (answer) => {
+      generateJson.mockResolvedValue(answer);
+      await expect(service.review(written, false)).resolves.toEqual({
+        outcome: 'READY',
+        optionA: '사과한다',
+        optionB: '미안해한다',
+      });
+      await expect(service.reviewOptions(written)).resolves.toBeNull();
+    });
+
+    it.each([
+      { outcome: 'REJECTED', reason: 'PROHIBITED' },
+      { outcome: 'REJECTED', reason: 'PERSONAL_INFO' },
+      { outcome: 'CRISIS' },
+    ])('다른 이유로는 전처럼 막는다: %j', async (stopped) => {
+      generateJson.mockResolvedValue({ reason: 'NONE', ...stopped });
+      await expect(service.review(written, false)).resolves.toEqual(stopped);
+      await expect(service.reviewOptions(written)).resolves.toEqual(stopped);
+    });
+
+    it('글자까지 똑같으면 AI에 보내지 않고 반려한다', async () => {
+      const same = { ...written, optionB: written.optionA };
+      const cannotSplit = { outcome: 'REJECTED', reason: 'CANNOT_SPLIT' };
+      await expect(service.review(same, false)).resolves.toEqual(cannotSplit);
+      await expect(service.reviewOptions(same)).resolves.toEqual(cannotSplit);
+      expect(generateJson).not.toHaveBeenCalled();
+    });
   });
 
   it.each(['010-1234-5678', 'me@example.com', '000101-3123456'])(

@@ -9,6 +9,7 @@ import {
   reviewSchema,
   verdictsPrompt,
   verdictsSchema,
+  writtenReviewSchema,
 } from './prompts.js';
 
 export type Category = (typeof caseCategory.enumValues)[number];
@@ -58,13 +59,16 @@ export class AiService {
     const problem = findProblem([title, body], optionA, optionB);
     if (problem) return problem;
 
-    const answer = await this.ask(reviewPrompt, reviewSchema, {
-      ...toInput(concern),
-      alreadyAsked,
-    });
-    if (answer.outcome === 'NEED_MORE') {
-      // 되묻기는 한 번만, 선택지를 둘 다 비웠을 때만 합니다.
-      return alreadyAsked || optionA || optionB
+    const schema = optionA || optionB ? writtenReviewSchema : reviewSchema;
+    const input = { ...toInput(concern), alreadyAsked };
+    const answer = await this.ask(reviewPrompt, schema, input);
+    if (isUnsplit(answer)) {
+      // 둘 다 직접 썼으면 AI가 비슷하다고 봐도 그대로 씁니다.
+      if (optionA && optionB) return { outcome: 'READY', optionA, optionB };
+      // 하나만 썼으면 나머지는 AI가 채울 몫이라, 반려하지 않고 다시 시도하게 합니다.
+      if (optionA || optionB) throw new ApiError('AI_UNAVAILABLE');
+      // 둘 다 비웠으면 한 번만 되묻습니다.
+      return alreadyAsked
         ? { outcome: 'REJECTED', reason: 'CANNOT_SPLIT' }
         : { outcome: 'NEED_MORE' };
     }
@@ -81,10 +85,12 @@ export class AiService {
 
   // AI-2: 글쓴이가 고친 선택지를 검사합니다. 문제가 없으면 null입니다.
   async reviewOptions(concern: ConcernWithOptions): Promise<Stopped | null> {
-    return (
-      findProblem([], concern.optionA, concern.optionB) ??
-      toStopped(await this.ask(optionsPrompt, optionsSchema, toInput(concern)))
-    );
+    const problem = findProblem([], concern.optionA, concern.optionB);
+    if (problem) return problem;
+
+    const input = toInput(concern);
+    const answer = await this.ask(optionsPrompt, optionsSchema, input);
+    return isUnsplit(answer) ? null : toStopped(answer);
   }
 
   // AI-3: 재판관 판결문 2편을 씁니다.
@@ -131,6 +137,14 @@ function findProblem(
     return { outcome: 'REJECTED', reason: 'CANNOT_SPLIT' };
   }
   return null;
+}
+
+// AI가 고민을 두 선택지로 나누지 못했다고 답했는지
+function isUnsplit({ outcome, reason }: Record<string, unknown>): boolean {
+  return (
+    outcome === 'NEED_MORE' ||
+    (outcome === 'REJECTED' && reason === 'CANNOT_SPLIT')
+  );
 }
 
 // READY면 null, 정해진 값이 아니면 AI_UNAVAILABLE입니다.
