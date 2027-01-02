@@ -5,7 +5,7 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { addComment } from "@/lib/api";
+import { addComment, readyFeatures } from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
@@ -20,7 +20,8 @@ import { SectionTitle } from "./page-main";
 // 화면에 보이는 부분
 type CommentText = Pick<CaseComment, "nickname" | "choice" | "body">;
 
-// 댓글은 투표한 뒤에 열립니다. 그 전에는 흐린 모습만 보이고, 재판이 끝나면 누구나 볼 수 있습니다.
+// 댓글은 투표한 뒤에 열립니다. 그 전에는 흐린 모습만 보입니다.
+// 글쓴이는 처음부터, 재판이 끝나면 누구나 볼 수 있습니다.
 export function CommentSection({
   concern,
   query,
@@ -31,11 +32,21 @@ export function CommentSection({
   const { pathname } = useLocation();
   const user = useUser();
 
+  if (!readyFeatures.comments) {
+    return (
+      <section className="flex min-w-0 flex-col gap-2 py-2">
+        <SectionTitle>댓글</SectionTitle>
+        <p className="rounded-[14px] border-3 border-dashed border-ink px-5 py-[30px] text-center leading-[27px] text-ink-soft">
+          댓글은 준비 중이에요.
+        </p>
+      </section>
+    );
+  }
   if (!concern.viewer.canSeeResult) return <LockedComments concern={concern} />;
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
+      <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
       {user.data?.user && <CommentForm concernId={concern.id} />}
       {user.data?.user === null && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
@@ -45,15 +56,12 @@ export function CommentSection({
       )}
       {query.data?.items.length === 0 ? (
         <p className="py-4 leading-[27px] text-ink-soft">
-          아직 의견과 댓글이 없어요.
+          아직 댓글이 없어요.
         </p>
       ) : query.data ? (
         <ul>
           {query.data.items.map((comment) => (
-            <CommentItem
-              key={`${comment.type}-${comment.id}`}
-              comment={comment}
-            />
+            <CommentItem key={comment.id} comment={comment} />
           ))}
         </ul>
       ) : query.isFetching ? (
@@ -108,8 +116,6 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
   const hasComments = concern.commentCount > 0;
   const message = isClosing(concern, now) ? (
     <p className="font-bold">잠시 뒤에 비율과 댓글이 열려요.</p>
-  ) : concern.viewer.isAuthor ? (
-    <p className="font-bold">재판이 끝나면 비율과 댓글이 열려요.</p>
   ) : (
     <>
       <p className="text-ink-soft">내 생각대로 먼저 골라 보세요.</p>
@@ -123,7 +129,7 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
+      <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
       {hasComments ? (
         <Locked
           preview={

@@ -24,7 +24,7 @@ import { MY_NICKNAME, seeds } from "./seeds";
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const PAGE_SIZE = 9;
-const STORAGE_KEY = "concern-court-api";
+const STORAGE_KEY = "concern-court-api-v2";
 
 type MockCase = {
   id: number;
@@ -44,6 +44,7 @@ type MockCase = {
   votes: VoteCounts;
   commentCount: number;
   comments: CaseComment[];
+  opinions: { choice: Choice; body: string }[]; // 최신순
   createdAt: number;
   closesAt: number;
   isMine: boolean;
@@ -83,7 +84,6 @@ export async function mockFetch(
   method: string,
   path: string,
   body?: object,
-  account?: { id: number } | null,
 ): Promise<Response> {
   const mode = new URLSearchParams(window.location.search).get("mock");
   const isAi = path.startsWith("/api/drafts");
@@ -101,9 +101,7 @@ export async function mockFetch(
     );
   }
 
-  const storageKey = account === undefined ? STORAGE_KEY : `${STORAGE_KEY}-real-${account?.id ?? "guest"}`;
-  const db = loadDatabase(storageKey);
-  if (account !== undefined) db.isLoggedIn = account !== null;
+  const db = loadDatabase();
   closeTrials(db);
   try {
     const url = new URL(path, window.location.origin);
@@ -116,7 +114,7 @@ export async function mockFetch(
     const { code, message, status } = error;
     return Response.json({ code, message }, { status });
   } finally {
-    saveDatabase(db, storageKey);
+    saveDatabase(db);
   }
 }
 
@@ -191,13 +189,13 @@ function route(
       requireLogin(db);
       const found = findCase(db, id);
       if (action === "votes") {
-        addVote(db, found, body as { choice: Choice; opinion?: string });
+        addVote(found, body as { choice: Choice; opinion?: string });
         return { status: 201, data: toDetail(found, db) };
       }
       requireResult(found, db);
       const text = (body as { body: string }).body;
       checkLength(text, maxLengths.comment);
-      const comment = addComment(db, found, "COMMENT", text);
+      const comment = addComment(db, found, text);
       return { status: 201, data: comment };
     }
 
@@ -254,7 +252,7 @@ const isMine = (c: MockCase, db: Database) => db.isLoggedIn && c.isMine;
 const getMyChoice = (c: MockCase, db: Database) =>
   db.isLoggedIn ? c.myChoice : null;
 const canSeeResult = (c: MockCase, db: Database) =>
-  c.status !== "OPEN" || getMyChoice(c, db) !== null;
+  c.status !== "OPEN" || isMine(c, db) || getMyChoice(c, db) !== null;
 
 function toCard(c: MockCase, db: Database): CaseCard {
   return {
@@ -295,6 +293,10 @@ function toDetail(c: MockCase, db: Database): CaseDetail {
     closesAt: new Date(c.closesAt).toISOString(),
     votes: canSeeResult(c, db) ? c.votes : null,
     decision: c.decision,
+    opinions: c.opinions
+      .filter((opinion) => opinion.choice === c.result)
+      .slice(0, 2)
+      .map((opinion) => opinion.body),
     viewer: {
       isAuthor: isMine(c, db),
       myChoice,
@@ -359,7 +361,6 @@ function pickToday(db: Database): MockCase | null {
 const voteKeys = { A: "a", B: "b", NEITHER: "neither" } as const;
 
 function addVote(
-  db: Database,
   found: MockCase,
   { choice, opinion }: { choice: Choice; opinion?: string },
 ) {
@@ -372,21 +373,19 @@ function addVote(
   if (found.status !== "OPEN" || Date.now() >= found.closesAt) {
     throw new MockError(409, "VOTING_CLOSED", "투표가 마감됐어요.");
   }
-  if (choice === "NEITHER") checkLength(opinion ?? "", maxLengths.comment);
+  checkLength(opinion ?? null, maxLengths.comment, choice !== "NEITHER");
 
   found.myChoice = choice;
   found.votes[voteKeys[choice]] += 1;
-  if (choice === "NEITHER") addComment(db, found, "OPINION", opinion ?? "");
+  if (opinion) found.opinions.unshift({ choice, body: opinion });
 }
 
 function addComment(
   db: Database,
   found: MockCase,
-  type: CaseComment["type"],
   body: string,
 ): CaseComment {
   const comment: CaseComment = {
-    type,
     id: db.nextId++,
     nickname: MY_NICKNAME,
     choice: found.myChoice,
@@ -524,6 +523,7 @@ function publishDraft(
     votes: { a: 0, b: 0, neither: 0 },
     commentCount: 0,
     comments: [],
+    opinions: [],
     createdAt: Date.now(),
     closesAt: Date.now() + DAY,
     isMine: true,
@@ -563,7 +563,9 @@ function saveDatabase(db: Database, key = STORAGE_KEY) {
 function createDatabase(): Database {
   const now = Date.now();
   const cases = seeds.map(
-    ({ hoursLeft, comments, newVerdict, ...seed }): MockCase => {
+    ({ hoursLeft, comments: texts, newVerdict, ...seed }): MockCase => {
+      // "둘 다 아니다"의 글은 투표할 때 쓴 의견이고, 나머지는 댓글입니다.
+      const comments = texts.filter(([choice]) => choice !== "NEITHER");
       // 30분을 더해서 처음 열었을 때 "13시간 남음"처럼 보이게 합니다.
       const closesAt = now + (hoursLeft + 0.5) * HOUR;
       return {
@@ -578,8 +580,11 @@ function createDatabase(): Database {
         votes: { ...seed.votes },
         closesAt,
         createdAt: closesAt - (seed.extended ? 2 * DAY : DAY),
+        commentCount: seed.commentCount - (texts.length - comments.length),
+        opinions: texts
+          .filter(([choice]) => choice === "NEITHER")
+          .map(([, , body]) => ({ choice: "NEITHER", body })),
         comments: comments.map(([choice, nickname, body], index) => ({
-          type: choice === "NEITHER" ? "OPINION" : "COMMENT",
           id: seed.id * 100 + index,
           nickname,
           choice,

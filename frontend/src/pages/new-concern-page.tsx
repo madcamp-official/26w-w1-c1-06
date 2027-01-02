@@ -13,7 +13,7 @@ import {
 } from "@/components/new-concern/results";
 import { PageMain } from "@/components/page-main";
 import { PageStatus } from "@/components/page-status";
-import { answerDraft, ApiError, publishDraft, submitDraft, USE_MOCK } from "@/lib/api";
+import { answerDraft, ApiError, publishDraft, submitDraft } from "@/lib/api";
 import {
   clearDraft,
   emptyDraft,
@@ -46,7 +46,6 @@ function DraftEditor({ userId }: { userId: number }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [publishUncertain, setPublishUncertain] = useState(false);
-  const [publishedId, setPublishedId] = useState<number | null>(null);
   const [saved] = useState(() => loadDraft(userId));
   const [draft, setDraft] = useState(saved.draft);
   const [step, setStep] = useState<Step>(() => {
@@ -166,10 +165,6 @@ function DraftEditor({ userId }: { userId: number }) {
     publish.mutate(options, {
       onSuccess: (result) => {
         if ("caseId" in result) {
-          if (!USE_MOCK) {
-            setPublishedId(result.caseId);
-            return;
-          }
           void navigate(`/concerns/${result.caseId}`);
           showToast("재판이 열렸어요. 24시간 동안 투표를 받아요.");
           return;
@@ -200,16 +195,6 @@ function DraftEditor({ userId }: { userId: number }) {
           >
             작성 내용으로 돌아가기
           </Button>
-        </NoticeCard>
-      </PageMain>
-    );
-  }
-
-  if (publishedId !== null) {
-    return (
-      <PageMain>
-        <NoticeCard title="재판이 열렸어요" description={`사건 번호 ${publishedId}번으로 공개됐어요.`}>
-          <ButtonLink to="/">홈으로 가기</ButtonLink>
         </NoticeCard>
       </PageMain>
     );

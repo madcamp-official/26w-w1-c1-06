@@ -109,15 +109,24 @@ export function ChoiceFields({
         ))}
       </fieldset>
 
-      {isNeither && (
-        <Field
-          label="내 의견 (필수)"
-          rows={3}
-          value={opinion}
-          onChange={onOpinion}
-          placeholder="예: 서로 조금씩 양보하면 어떨까요?"
-          maxLength={maxLengths.comment}
-        />
+      {choice && (
+        <div className="flex flex-col gap-2">
+          <Field
+            label={isNeither ? "내 의견 (필수)" : "내 의견 (선택)"}
+            rows={3}
+            value={opinion}
+            onChange={onOpinion}
+            placeholder={
+              isNeither
+                ? "예: 서로 조금씩 양보하면 어떨까요?"
+                : "조건이나 이유가 있다면 적어 주세요 (선택)"
+            }
+            maxLength={maxLengths.comment}
+          />
+          <p className="text-sm leading-[22px] text-ink-soft">
+            의견은 최종 판결에 참고되고, 마감 후 별명 없이 공개될 수 있어요.
+          </p>
+        </div>
       )}
     </>
   );
@@ -138,7 +147,7 @@ export function SelectedChoice({
   return (
     <div className={`${choiceStyle} ${selectedStyles[choice]}`}>
       <p>{selected?.label}</p>
-      {choice === "NEITHER" && (
+      {opinion && (
         <p className="font-normal whitespace-pre-line">{opinion}</p>
       )}
     </div>
@@ -158,12 +167,10 @@ export function VoteForm({ concern }: { concern: CaseDetail }) {
 
   const save = useMutation({
     mutationFn: (selected: Choice) =>
-      vote(
-        concern.id,
-        selected === "NEITHER"
-          ? { choice: selected, opinion: opinion.trim() }
-          : { choice: selected },
-      ),
+      vote(concern.id, {
+        choice: selected,
+        opinion: opinion.trim() || undefined, // 비워 두면 보내지 않습니다.
+      }),
     // 투표한 뒤의 고민이 답으로 옵니다. 배심원석이 결과로 바뀌면서 확인 창도 사라집니다.
     onSuccess: (voted) => {
       queryClient.setQueryData(caseKey, voted);

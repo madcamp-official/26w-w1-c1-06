@@ -44,7 +44,10 @@ export function JuryPanel({
       </div>
     );
   }
-  if (viewer.canSeeResult) return <ResultCard concern={concern} now={now} />;
+  // 글쓴이는 투표하지 않아도 봅니다. 아직 배심원이 없어 연장된 재판은 3번에서 알려 줍니다.
+  if (viewer.canSeeResult && !isWaiting(concern)) {
+    return <ResultCard concern={concern} now={now} />;
+  }
 
   // 2. 마감 직후. 결과가 나오면 화면이 저절로 바뀝니다.
   if (isClosing(concern, now)) {
@@ -75,21 +78,7 @@ export function JuryPanel({
     );
   }
 
-  // 4. 내가 쓴 고민
-  if (viewer.isAuthor) {
-    return (
-      <PanelCard concern={concern} now={now}>
-        <h2 className="font-title text-2xl leading-8">
-          내 고민에는 투표할 수 없어요
-        </h2>
-        <p className="leading-[27px] text-ink-soft">
-          배심원의 판단을 기다려 주세요. 지금까지 {voteCount}명이 참여했어요.
-        </p>
-      </PanelCard>
-    );
-  }
-
-  // 5. 투표하기 (로그인 전에는 흐린 모습만)
+  // 4. 투표하기 (로그인 전에는 흐린 모습만)
   return (
     <PanelCard concern={concern} now={now}>
       {viewer.canVote ? (
@@ -108,12 +97,24 @@ export function JuryPanel({
 }
 
 function ResultCard({ concern, now }: { concern: CaseDetail; now: number }) {
-  const { myChoice } = concern.viewer;
+  const { myChoice, isAuthor } = concern.viewer;
+  const isMyOpenCase = isAuthor && concern.status === "OPEN";
 
   return (
     <PanelCard concern={concern} now={now}>
-      <h2 className="font-title text-2xl leading-8">배심원의 선택</h2>
-      {concern.votes && <JuryBar votes={concern.votes} />}
+      <h2 className="font-title text-2xl leading-8">
+        {isMyOpenCase ? "내 고민에는 투표할 수 없어요" : "배심원의 선택"}
+      </h2>
+      {isMyOpenCase && (
+        <p className="leading-[27px] text-ink-soft">
+          {concern.voteCount > 0
+            ? "지금까지 배심원들은 이렇게 골랐어요."
+            : "아직 투표한 배심원이 없어요. 조금만 기다려 주세요."}
+        </p>
+      )}
+      {concern.votes && concern.voteCount > 0 && (
+        <JuryBar votes={concern.votes} />
+      )}
       {myChoice && <MyVote choice={myChoice} />}
     </PanelCard>
   );
