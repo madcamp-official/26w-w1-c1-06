@@ -7,7 +7,7 @@ import { Court } from "./judge";
 const loginOnlyPaths = ["/my", "/concerns/new"];
 
 // next: 로그인한 뒤에 갈 주소
-export function LoginBox({ next }: { next: string }) {
+export function LoginBox({ next, expired = false }: { next: string; expired?: boolean }) {
   const isLoginOnly = loginOnlyPaths.includes(next.split("?")[0]);
 
   return (
@@ -20,6 +20,7 @@ export function LoginBox({ next }: { next: string }) {
           <p className="leading-[27px] text-ink-soft">
             구경은 그냥 하셔도 돼요. 투표, 댓글, 고민 접수에만 로그인이 필요해요.
           </p>
+          {expired && <p role="status">로그인이 만료됐어요. 다시 로그인하면 보던 화면으로 돌아가요.</p>}
           <Button
             onClick={() => {
               saveReturnPath(next);

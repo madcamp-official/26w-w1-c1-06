@@ -11,5 +11,5 @@ export function LoginPage() {
 
   // 이미 로그인했으면 보던 화면으로 보냅니다.
   if (user.data?.user) return <Navigate to={next} replace />;
-  return <LoginBox next={next} />;
+  return <LoginBox next={next} expired={searchParams.get("expired") === "1"} />;
 }

@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { ButtonLink } from "@/components/button";
+import { NoticeCard } from "@/components/notice-card";
 import { LoginBox } from "@/components/login-box";
 import { ConcernForm } from "@/components/new-concern/concern-form";
 import { ConfirmOptions } from "@/components/new-concern/confirm-options";
@@ -11,7 +13,7 @@ import {
 } from "@/components/new-concern/results";
 import { PageMain } from "@/components/page-main";
 import { PageStatus } from "@/components/page-status";
-import { answerDraft, ApiError, publishDraft, submitDraft } from "@/lib/api";
+import { answerDraft, ApiError, publishDraft, submitDraft, USE_MOCK } from "@/lib/api";
 import {
   clearDraft,
   emptyDraft,
@@ -32,10 +34,18 @@ type Step =
 
 // 고민 접수 화면 (주소: /concerns/new)
 export function NewConcernPage() {
+  const user = useUser();
+  if (!user.data) return <PageStatus queries={[user]} />;
+  if (!user.data.user) return <LoginBox next="/concerns/new" />;
+  return <DraftEditor key={user.data.user.id} userId={user.data.user.id} />;
+}
+
+function DraftEditor({ userId }: { userId: number }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const user = useUser();
-  const [saved] = useState(loadDraft);
+  const [publishUncertain, setPublishUncertain] = useState(false);
+  const [publishedId, setPublishedId] = useState<number | null>(null);
+  const [saved] = useState(() => loadDraft(userId));
   const [draft, setDraft] = useState(saved.draft);
   const [step, setStep] = useState<Step>(
     saved.options ? { name: "confirm", ...saved.options } : { name: "form" },
@@ -49,8 +59,8 @@ export function NewConcernPage() {
       step.name === "confirm"
         ? { draftId: step.draftId, a: step.a, b: step.b }
         : null;
-    saveDraft({ draft, options });
-  }, [draft, step]);
+    saveDraft(userId, { draft, options });
+  }, [userId, draft, step]);
 
   const submit = useMutation({
     mutationFn: submitDraft,
@@ -70,14 +80,13 @@ export function NewConcernPage() {
       publishDraft(draftId, { optionA: a.text, optionB: b.text }),
     onSuccess: (result) => {
       if ("caseId" in result) {
-        clearDraft();
+        clearDraft(userId);
         return queryClient.invalidateQueries({ queryKey: ["cases"] });
       }
     },
   });
 
-  if (!user.data) return <PageStatus queries={[user]} />;
-  if (!user.data.user) return <LoginBox next="/concerns/new" />;
+
 
   function goTo(next: Step) {
     setStep(next);
@@ -148,6 +157,10 @@ export function NewConcernPage() {
     publish.mutate(options, {
       onSuccess: (result) => {
         if ("caseId" in result) {
+          if (!USE_MOCK) {
+            setPublishedId(result.caseId);
+            return;
+          }
           void navigate(`/concerns/${result.caseId}`);
           return;
         }
@@ -156,9 +169,32 @@ export function NewConcernPage() {
         showReview(result);
       },
       onError: (error) => {
-        if (isDraftGone(error)) startOver(options);
+        if (isDraftGone(error)) {
+          setPublishUncertain(true);
+        }
       },
     });
+  }
+
+  if (publishUncertain) {
+    return (
+      <PageMain>
+        <NoticeCard title="공개 여부를 확인할 수 없어요" description="이미 공개됐거나 다른 창에서 초안이 바뀌었을 수 있어요.">
+          <ButtonLink to="/">홈으로 가기</ButtonLink>
+          <button onClick={() => { setPublishUncertain(false); if (step.name === "confirm") startOver(step); }}>작성 내용으로 돌아가기</button>
+        </NoticeCard>
+      </PageMain>
+    );
+  }
+
+  if (publishedId !== null) {
+    return (
+      <PageMain>
+        <NoticeCard title="재판이 열렸어요" description={`사건 번호 ${publishedId}번으로 공개됐어요.`}>
+          <ButtonLink to="/">홈으로 가기</ButtonLink>
+        </NoticeCard>
+      </PageMain>
+    );
   }
 
   return (
@@ -205,7 +241,7 @@ export function NewConcernPage() {
         <Stopped
           reason={step.reason}
           onRewrite={() => goTo({ name: "form" })}
-          onLeave={clearDraft}
+          onLeave={() => clearDraft(userId)}
         />
       )}
     </PageMain>
