@@ -45,7 +45,7 @@ nano .env
 
 | 이름 | 넣을 값 |
 |---|---|
-| `SITE_URL` | `https://<이름>.madcamp-kaist.org`. 끝에 `/`를 붙이지 않습니다 |
+| `SITE_URL` | `https://<이름>.madcamp-kaist.org`. 끝에 `/`를 붙이지 않습니다. 이름은 [2장](#키-넣기와-이름-확인)의 방법으로 확인합니다 |
 | `DB_PASSWORD`, `JWT_SECRET` | 위 명령이 채웠습니다. DB 비밀번호를 직접 정한다면 영어와 숫자만 씁니다. `@`, `/`, `#` 같은 글자는 접속 주소를 깨뜨립니다 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | 내 컴퓨터의 `backend/.env`에 있는 값 |
 | `GEMINI_API_KEY` | 내 컴퓨터의 `backend/.env`에 있는 값 |
@@ -64,29 +64,71 @@ curl http://127.0.0.1:8080/api/health
 
 VM을 껐다 켜도 컨테이너는 저절로 다시 켜집니다.
 
-## 2. cloudflared 연결
+## 2. 터널로 외부 주소 연결
 
-터널은 VM의 `http://localhost:8080`을 `https://<이름>.madcamp-kaist.org`로 이어 줍니다. **캠프에서 준 안내가 있으면 그것을 먼저 따르고**, 연결할 주소만 `http://localhost:8080`으로 넣습니다.
+터널은 VM의 `http://localhost:8080`을 `https://<이름>.madcamp-kaist.org`로 이어 줍니다. 방문자는 VPN 없이 들어올 수 있습니다. 메일로 받은 `dns_`로 시작하는 키로 캠프의 DNS API를 불러 직접 연결합니다. 자세한 내용은 노션의 [무료 도메인 신청 및 사용](https://app.notion.com/p/madcamp/5795a1b835578212ad1e0138cbe7ea7b) 7장에 있습니다.
 
-cloudflared 설치:
+모든 명령은 VM에서 실행합니다. `dns_` 키와 아래에서 받는 `installCommand`는 비밀 값이니 GitHub나 대화방에 올리지 않습니다.
 
-```bash
-sudo mkdir -p --mode=0755 /usr/share/keyrings
-curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg | sudo tee /usr/share/keyrings/cloudflare-main.gpg >/dev/null
-echo "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" | sudo tee /etc/apt/sources.list.d/cloudflared.list
-sudo apt-get update && sudo apt-get install cloudflared
-```
-
-받은 키가 터널 토큰(긴 글자 한 줄)이면 이렇게 등록합니다. VM을 다시 켜도 저절로 연결됩니다.
+### 키 넣기와 이름 확인
 
 ```bash
-sudo cloudflared service install <토큰>
-sudo systemctl status cloudflared
+# 실행한 뒤 키를 붙여 넣고 Enter. 화면에는 아무것도 보이지 않습니다.
+read -rs API_KEY
 ```
 
-토큰은 비밀 값이니 GitHub나 대화방에 올리지 않습니다. 토큰을 쓰는 터널은 어느 포트로 보낼지를 VM이 아니라 Cloudflare 화면에서 정합니다. 그 화면에 들어갈 수 없으면 운영진에게 `http://localhost:8080`으로 이어 달라고 합니다.
+```bash
+BASE_URL=https://dns.madcamp-kaist.org
+curl -s -H "Authorization: Bearer $API_KEY" $BASE_URL/v1/me
+```
 
-브라우저에서 `https://<이름>.madcamp-kaist.org/health`를 열어 "백엔드와 DB에 연결됐어요."가 나오면 연결된 것입니다.
+응답의 `subdomain`이 `alice.madcamp-kaist.org`라면 `<이름>`은 `alice`입니다. `deploy/.env`의 `SITE_URL`도 이 이름이어야 합니다.
+
+VM에서 나갔다 오면 `API_KEY`와 `BASE_URL`이 사라지니 다시 넣습니다.
+
+다른 이름을 쓰고 싶으면 먼저 신청합니다. 소문자 영어, 숫자, 하이픈만 되고 최대 5개까지입니다.
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"subdomain": "<이름>"}' $BASE_URL/v1/subdomains
+```
+
+### cloudflared 설치와 등록
+
+VM마다 한 번만 합니다. `uname -m`이 `aarch64`로 나오면 아래 주소의 `amd64`를 `arm64`로 바꿉니다.
+
+```bash
+curl -fL --output cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+sudo dpkg -i cloudflared.deb
+cloudflared --version
+
+# 터널 만들기. 이미 있으면 있는 터널을 알려 줍니다.
+curl -s -X POST -H "Authorization: Bearer $API_KEY" $BASE_URL/v1/tunnels
+```
+
+응답의 `installCommand`에서 따옴표 안의 `sudo cloudflared service install ...`을 그대로 복사해 실행합니다. VM을 다시 켜도 저절로 연결됩니다.
+
+```bash
+sudo systemctl status cloudflared   # active (running)이면 성공. 나가기는 q
+```
+
+VM을 새로 만들었다면 설치부터 다시 하고, `installCommand`는 `curl -s -H "Authorization: Bearer $API_KEY" $BASE_URL/v1/tunnels/token`으로 다시 받습니다.
+
+### 주소를 8080 포트에 연결
+
+```bash
+curl -s -X POST -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"subdomain": "<이름>", "localPort": 8080}' $BASE_URL/v1/tunnels/hostnames
+
+# 연결된 주소 목록
+curl -s -H "Authorization: Bearer $API_KEY" $BASE_URL/v1/tunnels
+```
+
+- 주소는 `<이름>.madcamp-kaist.org`처럼 한 단계로만 만듭니다. `api.<이름>`처럼 두 단계면 HTTPS 오류가 납니다.
+- Nginx가 화면과 `/api`를 모두 8080에서 받으므로 주소는 하나면 됩니다.
+- API는 1분에 30번, 만들기와 지우기는 1분에 10번까지 부를 수 있습니다.
+
+VPN을 끄고 브라우저에서 `https://<이름>.madcamp-kaist.org/health`를 열어 "백엔드와 DB에 연결됐어요."가 나오면 연결된 것입니다.
 
 ## 3. Google OAuth 설정
 
@@ -167,7 +209,7 @@ docker compose start api
 | `required variable ... is missing a value` | `deploy` 폴더에서 실행했는지, `.env`에 그 값을 채웠는지 |
 | 화면은 나오는데 API가 502 | `docker compose logs --tail 50 api`. 켜지는 중이거나 오류로 계속 다시 켜지는 중입니다 |
 | `password authentication failed` | `DB_PASSWORD`는 DB를 처음 만들 때만 적용됩니다. 처음 값으로 되돌립니다 |
-| 배포 주소만 안 열림 | VM에서 `curl http://127.0.0.1:8080/api/health`가 되면 터널 문제입니다. `sudo systemctl status cloudflared`를 봅니다 |
+| 배포 주소만 안 열림 | VM에서 `curl http://127.0.0.1:8080/api/health`가 되면 터널 문제입니다. `sudo systemctl status cloudflared`와 [2장](#주소를-8080-포트에-연결)의 연결된 주소 목록을 봅니다 |
 | 구글 화면에 `redirect_uri_mismatch` | Google에 등록한 주소와 `SITE_URL`이 정확히 같은지 |
 | 구글에서 돌아왔는데 로그인이 안 됨 | 배포 주소(`https://`)로 접속했는지, `docker compose logs api`에 "구글 로그인 실패"가 있는지 |
 | 로그에 `backend/.env에 ... 넣어 주세요` | 배포에서는 `deploy/.env`에 넣고 `docker compose up -d` |
