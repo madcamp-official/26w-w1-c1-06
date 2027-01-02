@@ -6,6 +6,7 @@ import {
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { addComment } from "@/lib/api";
+import { commentThreads, replyPrefix } from "@/lib/comment-threads";
 import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
@@ -18,7 +19,9 @@ import { Locked } from "./locked";
 import { SectionTitle } from "./page-main";
 
 // 화면에 보이는 부분
-type CommentText = Pick<CaseComment, "nickname" | "choice" | "body"> & { isAuthor?: boolean };
+type CommentText = Pick<CaseComment, "nickname" | "choice" | "body"> & {
+  isAuthor?: boolean;
+};
 
 export function CommentSection({
   concern,
@@ -36,11 +39,15 @@ export function CommentSection({
         <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
         {user.data ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
-            <p className="leading-[27px]">댓글은 로그인해야 보고 쓸 수 있어요.</p>
+            <p className="leading-[27px]">
+              댓글은 로그인해야 보고 쓸 수 있어요.
+            </p>
             <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
           </div>
         ) : user.isError ? (
-          <Button variant="light" onClick={() => user.refetch()}>로그인 상태 다시 확인</Button>
+          <Button variant="light" onClick={() => user.refetch()}>
+            로그인 상태 다시 확인
+          </Button>
         ) : (
           <p role="status">로그인 상태를 확인하고 있어요.</p>
         )}
@@ -52,15 +59,17 @@ export function CommentSection({
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
       <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
-      <CommentForm concernId={concern.id} />
       {query.data?.items.length === 0 ? (
-        <p className="py-4 leading-[27px] text-ink-soft">
-          아직 댓글이 없어요.
-        </p>
+        <p className="py-4 leading-[27px] text-ink-soft">아직 댓글이 없어요.</p>
       ) : query.data ? (
         <ul>
-          {query.data.items.map((comment) => (
-            <CommentItem key={comment.id} comment={comment} />
+          {commentThreads(query.data.items).map(({ root, replies }) => (
+            <CommentThread
+              key={root.id}
+              concernId={concern.id}
+              root={root}
+              replies={replies}
+            />
           ))}
         </ul>
       ) : query.isFetching ? (
@@ -75,19 +84,75 @@ export function CommentSection({
           </Button>
         </div>
       )}
+      <CommentForm key={concern.id} concernId={concern.id} />
     </section>
+  );
+}
+
+function CommentThread({
+  concernId,
+  root,
+  replies,
+}: {
+  concernId: number;
+  root: CaseComment;
+  replies: CaseComment[];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="border-b-2 border-ink py-4">
+      <CommentContent comment={root} />
+      <button
+        type="button"
+        className="min-h-10 cursor-pointer text-sm font-bold underline underline-offset-4"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {open ? "답글 취소" : "답글 달기"}
+      </button>
+      {(open || replies.length > 0) && (
+        <div className="ml-2 border-l-2 border-ink pl-3 sm:ml-6 sm:pl-5">
+          <ul className="divide-y divide-line">
+            {replies.map((reply) => (
+              <li key={reply.id} className="py-3">
+                <CommentContent comment={reply} />
+              </li>
+            ))}
+          </ul>
+          {open && (
+            <CommentForm
+              concernId={concernId}
+              parent={root}
+              onSaved={() => setOpen(false)}
+            />
+          )}
+        </div>
+      )}
+    </li>
   );
 }
 
 export function CommentItem({ comment }: { comment: CommentText }) {
   return (
-    <li className="flex items-start gap-3.5 border-b-2 border-ink py-4">
-      {comment.isAuthor ? <Chip>의뢰인</Chip> : comment.choice && <ChoiceChip choice={comment.choice} />}
+    <li className="border-b-2 border-ink py-4">
+      <CommentContent comment={comment} />
+    </li>
+  );
+}
+
+function CommentContent({ comment }: { comment: CommentText }) {
+  return (
+    <div className="flex items-start gap-3.5 [overflow-wrap:anywhere]">
+      {comment.isAuthor ? (
+        <Chip>의뢰인</Chip>
+      ) : (
+        comment.choice && <ChoiceChip choice={comment.choice} />
+      )}
       <div className="min-w-0">
         <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
         <p className="leading-[27px] whitespace-pre-line">{comment.body}</p>
       </div>
-    </li>
+    </div>
   );
 }
 
@@ -152,17 +217,27 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
   );
 }
 
-function CommentForm({ concernId }: { concernId: number }) {
+function CommentForm({
+  concernId,
+  parent,
+  onSaved,
+}: {
+  concernId: number;
+  parent?: CaseComment;
+  onSaved?: () => void;
+}) {
+  const prefix = parent ? replyPrefix(parent.id) : "";
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const save = useMutation({
-    mutationFn: (body: string) => addComment(concernId, body),
+    mutationFn: (body: string) => addComment(concernId, prefix + body),
     onSuccess: async (_, submitted) => {
-      setText((current) => current.trim() === submitted ? "" : current);
-      showToast("댓글을 남겼어요.");
+      setText((current) => (current.trim() === submitted ? "" : current));
+      showToast(parent ? "답글을 남겼어요." : "댓글을 남겼어요.");
       // 홈과 목록 카드의 댓글 수도 다음에 볼 때 새로 받습니다.
       void queryClient.invalidateQueries({ queryKey: ["cases"] });
       await queryClient.invalidateQueries({ queryKey: ["case", concernId] });
+      onSaved?.();
     },
   });
 
@@ -174,22 +249,28 @@ function CommentForm({ concernId }: { concernId: number }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <Field
-        label="댓글 쓰기"
-        rows={2}
-        value={text}
-        onChange={setText}
-        placeholder="한마디 보태기"
-        maxLength={maxLengths.comment}
-        error={save.error?.message}
-      />
-      <Button
-        type="submit"
-        disabled={save.isPending || text.trim() === ""}
-        className="my-[18px] w-[140px]"
-      >
-        {save.isPending ? "남기는 중" : "댓글 남기기"}
-      </Button>
+      <fieldset disabled={save.isPending} className="min-w-0">
+        <Field
+          label={parent ? `${parent.nickname}님에게 답글 쓰기` : "댓글 쓰기"}
+          rows={2}
+          value={text}
+          onChange={setText}
+          placeholder={parent ? "답글을 입력하세요" : "한마디 보태기"}
+          maxLength={maxLengths.comment - prefix.length}
+          error={save.error?.message}
+        />
+        <Button
+          type="submit"
+          disabled={save.isPending || text.trim() === ""}
+          className="my-[18px] w-[140px]"
+        >
+          {save.isPending
+            ? "남기는 중"
+            : parent
+              ? "답글 남기기"
+              : "댓글 남기기"}
+        </Button>
+      </fieldset>
     </form>
   );
 }
