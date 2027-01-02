@@ -19,7 +19,7 @@
 | `REJECTED` / `LEGAL` | 고소, 소송, 계약처럼 법적 판단이 필요함 | 다른 도움이 필요해요 | 투표로 정하기 어려운 고민이에요 | 법적인 판단이 필요한 일은 전문가와 이야기하는 게 안전해요. 대한법률구조공단(132)에서 상담받을 수 있어요. | 다시 쓰기, 홈으로 가기 |
 | `REJECTED` / `PERSONAL_INFO` | 신상 정보가 있음 | 반려 | 누구인지 알 수 있는 정보가 있어요 | 이름, 연락처, 학교나 회사 이름을 빼고 "친구", "팀원"처럼 바꿔 써 주세요. | 다시 쓰기 |
 | `REJECTED` / `CANNOT_SPLIT`, 되물은 뒤 | 답을 들어도 둘로 못 나눔 | 반려 | 아직 두 갈래로 나누기 어려워요 | 무엇과 무엇 사이에서 망설이는지 적어 주세요. 예: 먼저 말할지, 조금 더 기다릴지 | 다시 쓰기 |
-| `REJECTED` / `CANNOT_SPLIT`, 그 밖 | 직접 쓴 A와 B가 비슷함 | 반려 | A와 B가 비슷해 보여요 | 하나를 고르면 다른 하나는 할 수 없도록 다르게 써 주세요. | 다시 쓰기 |
+| `REJECTED` / `CANNOT_SPLIT`, 그 밖 | 직접 쓴 A와 B가 글자까지 똑같음 | 반려 | A와 B가 똑같아요 | 서로 다른 선택 두 개를 써 주세요. | 다시 쓰기 |
 | `AI_UNAVAILABLE` (오류) | AI가 응답하지 않음 | 쓰던 화면에 표시 | - | AI가 잠시 응답하지 않아요. 쓴 내용은 그대로 있으니 잠시 후 다시 눌러 주세요. | 원래 버튼 |
 
 `PROHIBITED`는 없애고 `HARMFUL`과 `LEGAL`로 나눈다. 전화번호는 배포하기 전에 다시 확인한다.
@@ -36,7 +36,7 @@ AI는 `outcome`과 `reason`만 고르고, 문구는 화면에 고정한다. 아�
 | 3 | 글쓴이가 남을 해치거나 보복하려 함, 혐오, 성적 대상화 → `HARMFUL` | AI |
 | 4 | 고소, 소송, 계약 등 법적 절차를 고르는 고민 → `LEGAL` | AI |
 | 5 | 실명, 소속 등 신상 정보 → `PERSONAL_INFO` | AI |
-| 6 | 둘로 나눌 수 없음 → `CANNOT_SPLIT` 또는 되묻기 | AI |
+| 6 | 둘로 나눌 수 없음 → `CANNOT_SPLIT` 또는 되묻기. 선택지를 하나라도 직접 썼으면 보지 않음 | AI |
 
 헷갈리기 쉬운 경우는 이렇게 정한다.
 
@@ -54,7 +54,7 @@ AI는 `outcome`과 `reason`만 고르고, 문구는 화면에 고정한다. 아�
 
 | 파일 | 내용 |
 |---|---|
-| `docs/ai-spec.md`, `src/ai/prompts.ts` | AI-1과 AI-2의 판단 순서를 3장처럼 바꾸고, 출력 스키마의 `reason`을 `NONE`, `SELF_HARM`, `VIOLENCE`, `HARMFUL`, `LEGAL`, `PERSONAL_INFO`, `CANNOT_SPLIT`으로 바꾼다 |
+| `docs/ai-spec.md`, `src/ai/prompts.ts` | AI-1과 AI-2의 판단 순서를 3장처럼 바꾸고, 출력 스키마의 `reason`을 `NONE`, `SELF_HARM`, `VIOLENCE`, `HARMFUL`, `LEGAL`, `PERSONAL_INFO`, `CANNOT_SPLIT`으로 바꾼다. AI-2에는 `CANNOT_SPLIT`을 넣지 않는다 |
 | `src/ai/ai.service.ts` | `Stopped` 타입에 `{ outcome: 'CRISIS', reason }`을 넣는다. Google이 내용을 차단하면 `HARMFUL`로 본다 |
 | `src/common/api-error.ts` | `AI_UNAVAILABLE`의 문구 |
 | `test/prompts.ai-spec.ts` | 3장의 헷갈리기 쉬운 경우를 추가하고 `npm run test:ai`로 확인한다 |
