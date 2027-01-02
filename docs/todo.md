@@ -13,18 +13,18 @@
 
 일정이 밀리면 내 활동(F-11)과 6장을 뒤로 미룬다.
 
-## 1. 백엔드: 남은 API 5개
+## 1. 백엔드: 남은 API 2개
 
-주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개 중 13개를 만들었다.
+주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개 중 16개를 만들었다.
 
 - [x] `GET /api/cases/{caseId}/comments` 댓글 보기
 - [x] `POST /api/cases/{caseId}/comments` 댓글 쓰기. 글쓴이는 마감 전에도 쓸 수 있다
 - [x] 글쓴이가 쓴 댓글인지 알려 주기 (`isAuthor`)
 - [ ] `GET /api/cases/top10` 고민 TOP 10
 - [ ] `GET /api/cases/today` 오늘의 고민
-- [ ] `DELETE /api/cases/{caseId}` 고민 삭제
-- [ ] `GET /api/me/cases` 내가 쓴 고민
-- [ ] `GET /api/me/votes` 투표한 고민
+- [x] `DELETE /api/cases/{caseId}` 고민 삭제
+- [x] `GET /api/me/cases` 내가 쓴 고민
+- [x] `GET /api/me/votes` 투표한 고민
 
 `today`와 `top10`은 코드에서 `:caseId`보다 위에 적는다.
 
