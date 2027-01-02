@@ -60,10 +60,12 @@
 | GET | `/api/cases/{caseId}` | 누구나 | 고민 상세 |
 | DELETE | `/api/cases/{caseId}` | 글쓴이 | 고민 삭제 |
 | POST | `/api/cases/{caseId}/votes` | 로그인 | 투표 |
-| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 사람 | 댓글 |
+| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 로그인 사용자 | 댓글 |
 | POST | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 로그인 사용자 | 댓글 쓰기 |
 
 **결과를 볼 수 있는 사람**은 한 줄로 판단한다: `status가 OPEN이 아니다` 또는 `글쓴이다` 또는 `이 사건에 투표했다`. 글쓴이는 투표할 수 없지만 마감 전에도 결과를 보고 댓글을 쓸 수 있다.
+
+마감되면 로그인하지 않아도 득표율과 최종 결정은 볼 수 있지만, **댓글은 로그인해야 볼 수 있다.** 로그인하지 않았으면 `canSeeResult`가 `true`여도 댓글을 부르지 않는다.
 
 ---
 
@@ -350,11 +352,12 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 ```json
 {
   "items": [
-    { "id": 55, "nickname": "익명의 수달", "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
+    { "id": 55, "nickname": "익명의 수달", "isAuthor": false, "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
   ]
 }
 ```
 
+- `isAuthor`: 고민을 올린 글쓴이가 쓴 댓글인지. `true`면 편 대신 "의뢰인"을 표시한다.
 - `choice`: 쓴 사람이 이 고민에 투표한 선택지. 투표하지 않았으면 `null`
 
 에러: `NOT_FOUND`, `RESULT_HIDDEN`

@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { CasesModule } from './cases/cases.module.js';
+import { CommentsModule } from './comments/comments.module.js';
 import { DbModule } from './db/db.module.js';
 import { DraftsModule } from './drafts/drafts.module.js';
 import { HealthModule } from './health/health.module.js';
@@ -17,6 +18,7 @@ import { VotesModule } from './votes/votes.module.js';
     DraftsModule,
     CasesModule,
     VotesModule,
+    CommentsModule,
   ],
 })
 export class AppModule {}

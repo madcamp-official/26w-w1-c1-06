@@ -45,6 +45,7 @@ backend/
     drafts/              고민 접수 API (제출, 되묻기, 재판 열기)
     cases/               고민 조회 API (목록, 상세)
     votes/               투표 API
+    comments/            댓글 API (보기, 쓰기)
     common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사)
     health/              연결 확인 API
 ```
