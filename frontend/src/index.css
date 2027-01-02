@@ -68,6 +68,26 @@
   .jury-result {
     animation: reveal-votes 350ms ease-out;
   }
+  .next-trial:is(:hover, :focus-visible) .trial-gavel {
+    transform-origin: 10px 10px;
+    animation: strike-gavel 480ms both;
+  }
+  .next-trial:is(:hover, :focus-visible) .gavel-impact {
+    animation: flash-impact 480ms both;
+  }
+}
+
+@keyframes strike-gavel {
+  0%, 100% { transform: rotate(40deg); }
+  18% { transform: rotate(50deg); animation-timing-function: ease-in; }
+  44% { transform: translate(-1.5px, 4px) rotate(0deg); animation-timing-function: ease-out; }
+  63% { transform: translate(-1px, 1px) rotate(21deg); }
+  74% { transform: translate(-1px, 2px) rotate(16deg); }
+}
+
+@keyframes flash-impact {
+  0%, 42%, 75%, 100% { opacity: 0; }
+  44%, 55% { opacity: 1; }
 }
 
 @keyframes press-stamp {

@@ -35,9 +35,29 @@ export function RandomCaseLink({ className, currentId }: {
       state={{ listPath }}
       replace={replace}
       variant="light"
-      className="gap-2"
+      className="next-trial gap-2"
     >
-      <span aria-hidden>🎲</span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 28 28"
+        className="size-6 shrink-0 stroke-current"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      >
+        <g className="trial-gavel" transform="rotate(40 10 10)">
+          <rect x="12" y="8" width="17" height="4" rx="2" fill="#b96a35" />
+          <rect x="6" y="4" width="8" height="12" fill="#f2a54b" />
+          <rect x="5" y="2" width="10" height="3.5" rx="1" fill="#b96a35" />
+          <rect x="5" y="14.5" width="10" height="3.5" rx="1" fill="#b96a35" />
+        </g>
+        <path
+          className="gavel-impact"
+          d="M2 19 1 17 M16 19l2-2 M17 22h3"
+          strokeLinecap="round"
+          opacity="0"
+        />
+        <rect x="2" y="22" width="13" height="3.5" rx="1.5" fill="#b96a35" />
+      </svg>
       다음 재판 참여하기
     </ButtonLink>
   );
