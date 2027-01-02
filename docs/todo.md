@@ -13,13 +13,13 @@
 
 일정이 밀리면 내 활동(F-11)과 6장을 뒤로 미룬다.
 
-## 1. 백엔드: 남은 API 7개
+## 1. 백엔드: 남은 API 5개
 
-주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개 중 11개를 만들었다.
+주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개 중 13개를 만들었다.
 
-- [ ] `GET /api/cases/{caseId}/comments` 댓글 보기
-- [ ] `POST /api/cases/{caseId}/comments` 댓글 쓰기. 글쓴이는 마감 전에도 쓸 수 있다
-- [ ] 글쓴이가 쓴 댓글에 "글쓴이" 표시. 정하면 api-spec.md의 댓글 모양에도 추가한다
+- [x] `GET /api/cases/{caseId}/comments` 댓글 보기
+- [x] `POST /api/cases/{caseId}/comments` 댓글 쓰기. 글쓴이는 마감 전에도 쓸 수 있다
+- [x] 글쓴이가 쓴 댓글인지 알려 주기 (`isAuthor`)
 - [ ] `GET /api/cases/top10` 고민 TOP 10
 - [ ] `GET /api/cases/today` 오늘의 고민
 - [ ] `DELETE /api/cases/{caseId}` 고민 삭제
@@ -45,6 +45,7 @@ SQL은 [db-schema.md](db-schema.md) 5장, AI 프롬프트는 [ai-spec.md](ai-spe
 - [ ] 의견 칸 아래 고지: "의견은 최종 판결에 참고되고, 마감 후 별명 없이 공개될 수 있어요."
 - [ ] 의견이 비어 있으면 `opinion`을 빼고 보내기 (빈 문자열은 오류)
 - [ ] "의견과 댓글" → "댓글". 댓글의 `type`(`OPINION`, `COMMENT`) 없애기
+- [ ] 댓글의 `isAuthor`가 `true`면 편 대신 "의뢰인" 표시하기
 - [ ] 판결이 나면 상세의 `opinions`를 그대로 보여 주기 (이긴 편의 의견 2개까지)
 - [ ] 글쓴이 화면: 마감 전에도 득표율과 댓글 보여 주기. "내 고민에는 투표할 수 없어요"와 0표 연장 안내가 사라지지 않는지 확인
 - [ ] 가짜 서버(`mock/server.ts`)와 `types.ts`도 같은 규칙으로 바꾸기
