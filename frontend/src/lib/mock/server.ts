@@ -83,6 +83,7 @@ export async function mockFetch(
   method: string,
   path: string,
   body?: object,
+  account?: { id: number } | null,
 ): Promise<Response> {
   const mode = new URLSearchParams(window.location.search).get("mock");
   const isAi = path.startsWith("/api/drafts");
@@ -100,7 +101,9 @@ export async function mockFetch(
     );
   }
 
-  const db = loadDatabase();
+  const storageKey = account === undefined ? STORAGE_KEY : `${STORAGE_KEY}-real-${account?.id ?? "guest"}`;
+  const db = loadDatabase(storageKey);
+  if (account !== undefined) db.isLoggedIn = account !== null;
   closeTrials(db);
   try {
     const url = new URL(path, window.location.origin);
@@ -113,7 +116,7 @@ export async function mockFetch(
     const { code, message, status } = error;
     return Response.json({ code, message }, { status });
   } finally {
-    saveDatabase(db);
+    saveDatabase(db, storageKey);
   }
 }
 
@@ -532,11 +535,11 @@ function publishDraft(
 
 // ---------- 저장 ----------
 
-let memory: Database | null = null;
+const memory = new Map<string, Database>();
 
-function loadDatabase(): Database {
+function loadDatabase(key = STORAGE_KEY): Database {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = localStorage.getItem(key);
     if (saved) {
       const db = JSON.parse(saved) as Database;
       if (Date.now() - db.createdAt < DAY) return db;
@@ -544,13 +547,14 @@ function loadDatabase(): Database {
   } catch {
     // 읽을 수 없으면 새로 만듭니다.
   }
-  return memory ?? createDatabase();
+  const cached = memory.get(key);
+  return cached && Date.now() - cached.createdAt < DAY ? cached : createDatabase();
 }
 
-function saveDatabase(db: Database) {
-  memory = db;
+function saveDatabase(db: Database, key = STORAGE_KEY) {
+  memory.set(key, db);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    localStorage.setItem(key, JSON.stringify(db));
   } catch {
     // 저장이 막힌 브라우저에서는 새로고침하면 처음 상태로 돌아갑니다.
   }

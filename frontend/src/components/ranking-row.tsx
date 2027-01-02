@@ -3,7 +3,7 @@ import { getStatusText } from "@/lib/trial";
 import type { CaseCard } from "@/lib/types";
 import { CategoryChip } from "./chip";
 
-// 홈의 TOP 10 한 줄입니다.
+// 홈의 TOP 10에서 4위부터 보여 주는 한 줄입니다.
 export function RankingRow({
   rank,
   concern,
@@ -14,15 +14,13 @@ export function RankingRow({
   now: number;
 }) {
   return (
-    <li className="border-b border-line">
+    <li className="border-b-2 border-ink">
       <Link
         to={`/concerns/${concern.id}`}
-        className="flex items-center gap-3 px-2 py-3.5 hover:bg-surface sm:gap-4"
+        className="flex items-center gap-3 px-1.5 py-2.5 hover:bg-surface sm:gap-4"
       >
         <span
-          className={`w-8 shrink-0 text-center text-2xl leading-[34px] font-bold sm:w-10 ${
-            rank <= 3 ? "text-stamp" : ""
-          }`}
+          className="w-9 shrink-0 font-title text-[28px] leading-[34px]"
         >
           {rank}
         </span>

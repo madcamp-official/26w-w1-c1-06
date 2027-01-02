@@ -119,7 +119,7 @@ export function MockTrialPage() {
               aria-current={index === stepIndex ? "step" : undefined}
               disabled={!canOpen(index)}
               onClick={() => setStepIndex(index)}
-              className={`min-h-[52px] w-full border-t-[5px] pt-1.5 text-left text-[15px] leading-5 ${getStepStyle(index, stepIndex)}`}
+              className={`min-h-[52px] w-full border-t-8 pt-1.5 text-left text-[15px] leading-5 ${getStepStyle(index, stepIndex)}`}
             >
               {/* 좁은 화면에서는 지금 단계의 이름만 보입니다. */}
               <span
@@ -137,7 +137,7 @@ export function MockTrialPage() {
       </ol>
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-9">
-        <section className="rounded-[20px] border border-line p-[18px] sm:p-6 md:min-h-[360px]">
+        <section className="rounded-[14px] border-3 border-ink bg-white p-[18px] shadow-card sm:p-6 md:min-h-[360px]">
           {stepIndex === 0 && <ConcernStep />}
           {stepIndex === 1 && <OptionsStep />}
           {stepIndex === 2 && <VerdictsStep />}
@@ -159,10 +159,10 @@ export function MockTrialPage() {
 
         <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-2.5" aria-live="polite">
-            <h2 className="text-2xl leading-[34px] font-bold">{step.name}</h2>
+            <h2 className="font-title text-[32px] leading-10">{step.name}</h2>
             <p className="text-lg leading-[30px]">{step.description}</p>
           </div>
-          <div className="rounded-2xl bg-surface p-[22px] text-[15px] leading-6">
+          <div className="rounded-[14px] border-3 border-ink bg-surface p-[22px] text-[15px] leading-6">
             <h3 className="font-bold">알고 보면 더 재밌어요</h3>
             <p className="mt-1">{step.story}</p>
           </div>
@@ -199,14 +199,14 @@ export function MockTrialPage() {
 function getStepStyle(index: number, current: number): string {
   if (index === current) return "border-stamp font-bold";
   if (index < current) return "border-ink font-medium";
-  return "border-line font-medium text-ink-soft";
+  return "border-disabled font-medium text-ink-soft";
 }
 
 function ConcernStep() {
   return (
     <div className="flex flex-col items-start gap-3">
       <CategoryChip category={example.category} />
-      <h3 className="text-2xl leading-[34px] font-bold">{example.title}</h3>
+      <h3 className="font-title text-[32px] leading-10">{example.title}</h3>
       <p className="leading-[27px]">{example.body}</p>
     </div>
   );
@@ -217,12 +217,12 @@ function OptionsStep() {
     <div className="flex flex-col gap-3.5">
       <p className="text-[15px] leading-6 text-ink-soft">{example.title}</p>
       <div className="grid gap-3.5 sm:grid-cols-2">
-        <div className="rounded-2xl bg-side-a-soft p-[18px] font-bold">
-          <p className="text-[15px] leading-6 text-side-a-text">선택지 A</p>
+        <div className="rounded-[10px] border-3 border-ink bg-side-a-soft p-[18px] font-bold">
+          <p className="text-[15px] leading-6">선택지 A</p>
           <p className="text-[19px] leading-7">{example.optionA}</p>
         </div>
-        <div className="rounded-2xl bg-side-b-soft p-[18px] font-bold">
-          <p className="text-[15px] leading-6 text-side-b-text">선택지 B</p>
+        <div className="rounded-[10px] border-3 border-ink bg-side-b-soft p-[18px] font-bold">
+          <p className="text-[15px] leading-6">선택지 B</p>
           <p className="text-[19px] leading-7">{example.optionB}</p>
         </div>
       </div>
@@ -232,7 +232,7 @@ function OptionsStep() {
 
 function VerdictsStep() {
   return (
-    <div className="grid gap-[18px] lg:grid-cols-2">
+    <div className="grid gap-6 lg:grid-cols-2">
       <JudgeCard side="A" option={example.optionA} opinion={example.verdictA} />
       <JudgeCard side="B" option={example.optionB} opinion={example.verdictB} />
     </div>
@@ -309,7 +309,7 @@ function ResultStep({ choice, opinion }: { choice: Choice; opinion: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 className="text-2xl leading-[34px] font-bold">
+      <h3 className="font-title text-[28px] leading-9">
         배심원 {total}명의 선택
       </h3>
       <JuryBar votes={votes} />
@@ -332,12 +332,12 @@ function DecisionStep({ choice }: { choice: Choice }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] border-2 border-stamp px-6 py-[26px]">
+      <div className="flex flex-wrap items-center justify-between gap-5 rounded-[14px] border-3 border-ink px-6 py-[26px]">
         <div className="flex flex-col gap-1.5">
           <p className="text-[15px] leading-6 font-bold text-stamp">
             배심원 최종 결정
           </p>
-          <p className="text-2xl leading-[34px] font-bold">{example.optionA}</p>
+          <p className="font-title text-[32px] leading-10">{example.optionA}</p>
           <p className="leading-[27px]">
             배심원 {total}명 중 {votes.a}명이 A를 골랐어요.
           </p>

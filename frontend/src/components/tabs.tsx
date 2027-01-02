@@ -1,4 +1,4 @@
-// 화면의 내용을 통째로 바꾸는 밑줄 탭입니다. (고민 목록의 재판 중, 끝난 재판)
+// 화면의 내용을 통째로 바꾸는 서류철 모양 탭입니다. (고민 목록의 진행 중, 끝난 사건)
 export function Tabs<T extends string>({
   label,
   options,
@@ -14,7 +14,7 @@ export function Tabs<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className="flex gap-6 border-b border-line"
+      className="flex gap-2 border-b-3 border-ink"
     >
       {options.map((option) => {
         const isSelected = option.value === selected;
@@ -24,10 +24,10 @@ export function Tabs<T extends string>({
             type="button"
             aria-pressed={isSelected}
             onClick={() => onSelect(option.value)}
-            className={`-mb-px border-b-[3px] py-2.5 text-[19px] leading-7 font-bold ${
+            className={`-mb-[3px] rounded-t-[12px] border-3 border-ink px-5 py-2 font-title text-[21px] leading-7 ${
               isSelected
-                ? "border-ink"
-                : "border-transparent text-ink-soft hover:text-ink"
+                ? "border-b-white bg-white"
+                : "bg-disabled text-ink-soft hover:text-ink"
             }`}
           >
             {option.label}

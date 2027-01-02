@@ -1,4 +1,5 @@
 import type { UseQueryResult } from "@tanstack/react-query";
+import { useOnline } from "@/lib/use-online";
 import { Button } from "./button";
 import { NoticeCard } from "./notice-card";
 import { PageMain } from "./page-main";
@@ -9,7 +10,7 @@ type Query = Pick<UseQueryResult, "data" | "isFetching" | "refetch">;
 function Block({ className }: { className: string }) {
   return (
     <div
-      className={`rounded-[18px] bg-surface motion-safe:animate-pulse ${className}`}
+      className={`rounded-[14px] border-3 border-line bg-surface motion-safe:animate-pulse ${className}`}
     />
   );
 }
@@ -23,11 +24,17 @@ function LoadingText() {
 }
 
 function LoadFailed({ onRetry }: { onRetry: () => void }) {
+  const isOnline = useOnline();
+
   return (
     <div className="mx-auto w-full max-w-[440px]">
       <NoticeCard
         title="고민을 불러오지 못했어요"
-        description="인터넷 연결을 확인하고 다시 시도해 주세요."
+        description={
+          isOnline
+            ? "서버가 응답하지 않아요. 잠시 후 다시 시도해 주세요."
+            : "인터넷 연결을 확인하고 다시 시도해 주세요."
+        }
       >
         <Button onClick={onRetry}>다시 시도하기</Button>
       </NoticeCard>
@@ -41,9 +48,9 @@ export function CardsStatus({ query }: { query: Query }) {
   return (
     <>
       <LoadingText />
-      <div className="grid gap-x-[19px] gap-y-[18px] sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {[1, 2, 3, 4, 5, 6].map((number) => (
-          <Block key={number} className="h-[216px]" />
+          <Block key={number} className="h-[226px]" />
         ))}
       </div>
     </>
