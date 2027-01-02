@@ -1,10 +1,23 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
-import { OptionalLoginGuard, ViewerId } from '../auth/login.guard.js';
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  LoginGuard,
+  OptionalLoginGuard,
+  UserId,
+  ViewerId,
+} from '../auth/login.guard.js';
 import { ParseIdPipe } from '../common/parse-id.pipe.js';
 import { ListCasesDto } from './cases.dto.js';
 import { CasesService } from './cases.service.js';
 
-// 고민 조회 API. 로그인하지 않아도 볼 수 있습니다.
+// 고민 API. 조회는 로그인하지 않아도 할 수 있습니다.
 @Controller('cases')
 @UseGuards(OptionalLoginGuard)
 export class CasesController {
@@ -23,5 +36,16 @@ export class CasesController {
     @Param('caseId', ParseIdPipe) caseId: number,
   ) {
     return this.casesService.getDetail(viewerId, caseId);
+  }
+
+  // DELETE /api/cases/13
+  @Delete(':caseId')
+  @HttpCode(204)
+  @UseGuards(LoginGuard)
+  delete(
+    @UserId() userId: number,
+    @Param('caseId', ParseIdPipe) caseId: number,
+  ) {
+    return this.casesService.delete(userId, caseId);
   }
 }
