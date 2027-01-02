@@ -1,0 +1,52 @@
+# VM에서 쓰는 배포용 구성입니다. 명령어는 docs/deployment.md에 있습니다.
+# 실행(deploy 폴더에서): docker compose up -d --build
+
+# 개발용과 이름이 같으면 개발 DB의 컨테이너와 볼륨을 건드리므로 따로 정합니다.
+name: gomin-court-prod
+
+services:
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80" # VM 안에서만 열립니다. 밖에서는 cloudflared 터널로 들어옵니다.
+    depends_on:
+      - api
+
+  # 마감 작업이 겹치지 않도록 1개만 켭니다. 늘리지 마세요.
+  api:
+    build: ../backend
+    restart: unless-stopped
+    init: true # 끄라는 신호를 받으면 바로 꺼지게 합니다.
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:${DB_PASSWORD:?}@db:5432/gomin_court
+      FRONTEND_URL: ${SITE_URL:?}
+      JWT_SECRET: ${JWT_SECRET:?}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${SITE_URL:?}/api/auth/google/callback
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+      GEMINI_MODEL: ${GEMINI_MODEL:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+      POSTGRES_DB: gomin_court
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h를 빼면 처음 켤 때 잠깐 뜨는 준비용 서버를 보고 준비됐다고 잘못 판단합니다.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "gomin_court"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:
