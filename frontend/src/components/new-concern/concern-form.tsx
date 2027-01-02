@@ -1,3 +1,4 @@
+import { ReviewProgress } from "../status-messages";
 import { useState } from "react";
 import type { ConcernDraft } from "@/lib/draft";
 import { isSameOption, sameOptionError } from "@/lib/draft";
@@ -165,9 +166,7 @@ export function ConcernForm({
 
           {error && <ErrorText>{error}</ErrorText>}
           {isChecking && (
-            <p role="status" className="leading-[27px] text-ink-soft">
-              고민을 살펴보고 있어요.
-            </p>
+            <ReviewProgress>고민을 살펴보고 있어요.</ReviewProgress>
           )}
           <Button type="submit" disabled={isChecking} className="w-[180px]">
             {isChecking ? "확인하는 중" : "고민 접수하기"}

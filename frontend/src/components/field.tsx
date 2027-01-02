@@ -1,3 +1,9 @@
+import { useId } from "react";
+
+// 접수 서버와 같은 형식을 입력 중에 확인합니다.
+const personalInfo =
+  /01\d[-.\s]?\d{3,4}[-.\s]?\d{4}|[\w.+-]+@[\w-]+\.[\w.]+|\d{6}[-\s]?[1-4]\d{6}/;
+
 const inputStyle =
   "w-full rounded-[10px] border-2 border-ink bg-white px-3.5 py-3 leading-[27px] placeholder:text-ink-soft";
 
@@ -21,7 +27,12 @@ export function Field({
   placeholder?: string;
   maxLength?: number;
 }) {
+  const id = useId();
+  const hasPersonalInfo = personalInfo.test(value);
+  const nearLimit = maxLength !== undefined && value.length >= maxLength * 0.9;
   const shared = {
+    id,
+    "aria-describedby": `${id}-help`,
     value,
     placeholder,
     maxLength,
@@ -29,14 +40,13 @@ export function Field({
   };
 
   return (
-    <label className="flex w-full flex-col gap-[7px]">
-      <span
-        className={
-          hideLabel ? "sr-only" : "text-[15px] leading-6 font-bold"
-        }
+    <div className="flex w-full min-w-0 flex-col gap-[7px]">
+      <label
+        htmlFor={id}
+        className={hideLabel ? "sr-only" : "text-[15px] leading-6 font-bold"}
       >
         {label}
-      </span>
+      </label>
       {rows ? (
         <textarea
           {...shared}
@@ -51,8 +61,24 @@ export function Field({
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-      {error && <ErrorText>{error}</ErrorText>}
-    </label>
+      <div id={`${id}-help`} className="flex flex-wrap items-start gap-x-2 gap-y-1 text-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {error && <ErrorText>{error}</ErrorText>}
+          <span role="status" className="empty:hidden rounded-md bg-white font-bold text-red-800">
+            {hasPersonalInfo && "전화번호, 이메일, 주민등록번호처럼 보이는 내용이 있어요. 지우고 작성해 주세요."}
+          </span>
+        </div>
+        {maxLength !== undefined && (
+          <span
+            className={`shrink-0 rounded-md px-1 tabular-nums ${
+              nearLimit ? "bg-white font-bold text-red-800" : "text-ink"
+            }`}
+          >
+            {value.length} / {maxLength}자
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 

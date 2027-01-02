@@ -1,3 +1,4 @@
+import { RandomCaseLink } from "@/components/random-case-link";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { getStatusText, isClosing, isWaiting } from "@/lib/trial";
@@ -54,7 +55,7 @@ export function JuryPanel({
     return (
       <PanelCard concern={concern} now={now}>
         <p className="leading-[27px] text-ink-soft">
-          투표가 끝났어요. 잠시 뒤에 결과가 열려요.
+          투표가 끝났어요. 마감 처리가 끝나면 결과가 열려요.
         </p>
       </PanelCard>
     );
@@ -115,7 +116,13 @@ function ResultCard({ concern, now }: { concern: CaseDetail; now: number }) {
       {concern.votes && concern.voteCount > 0 && (
         <JuryBar votes={concern.votes} />
       )}
-      {myChoice && <MyVote choice={myChoice} />}
+      {myChoice && (
+        <>
+          <div className="self-center py-3"><Stamp>투표완료</Stamp></div>
+          <MyVote choice={myChoice} />
+          <RandomCaseLink currentId={concern.id} />
+        </>
+      )}
     </PanelCard>
   );
 }

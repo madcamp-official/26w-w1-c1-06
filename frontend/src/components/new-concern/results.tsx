@@ -1,3 +1,4 @@
+import { ReviewProgress } from "../status-messages";
 import { maxLengths } from "@/lib/types";
 import { Button, ButtonLink } from "../button";
 import { Field } from "../field";
@@ -49,9 +50,7 @@ export function AskAgain({
               {isChecking ? "확인하는 중" : "답 보내기"}
             </Button>
             {isChecking && (
-              <p role="status" className="leading-[27px] text-ink-soft">
-                답을 읽고 다시 살펴보고 있어요.
-              </p>
+              <ReviewProgress>답을 읽고 다시 살펴보고 있어요.</ReviewProgress>
             )}
           </fieldset>
         </form>

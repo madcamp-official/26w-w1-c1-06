@@ -106,7 +106,7 @@ export function MockTrialPage() {
   return (
     <PageMain>
       <PageTitle>모의 재판</PageTitle>
-      <p className="leading-[27px] text-ink-soft">
+      <p className="my-2 leading-[27px] text-ink-soft md:my-3">
         예시 사건 하나로 배심원이 되어 보세요. 로그인 없이 바로 할 수 있어요.
       </p>
 
@@ -136,7 +136,7 @@ export function MockTrialPage() {
         ))}
       </ol>
 
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-9">
+      <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:gap-12 lg:gap-16">
         <section className="rounded-[14px] border-3 border-ink bg-white p-[18px] shadow-card sm:p-6 md:min-h-[360px]">
           {stepIndex === 0 && <ConcernStep />}
           {stepIndex === 1 && <OptionsStep />}
@@ -159,14 +159,14 @@ export function MockTrialPage() {
           )}
         </section>
 
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2.5" aria-live="polite">
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4" aria-live="polite">
             <h2 className="font-title text-[32px] leading-10">{step.name}</h2>
             <p className="text-lg leading-[30px]">{step.description}</p>
           </div>
           <div className="rounded-[14px] border-3 border-ink bg-surface p-[22px] text-[15px] leading-6">
             <h3 className="font-bold">알고 보면 더 재밌어요</h3>
-            <p className="mt-1">{step.story}</p>
+            <p className="mt-2">{step.story}</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             {stepIndex > 0 && (

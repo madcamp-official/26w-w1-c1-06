@@ -22,7 +22,7 @@ type Trial = {
   closesAt: string;
 };
 
-// 시간은 끝났지만 서버가 아직 결과를 정리하는 중입니다. 길어야 1분입니다.
+// 시간은 끝났지만 서버가 아직 결과를 정리하는 중입니다.
 export function isClosing(trial: Trial, now: number): boolean {
   return trial.status === "OPEN" && now >= Date.parse(trial.closesAt);
 }

@@ -9,7 +9,7 @@ import {
   readyFeatures,
 } from "@/lib/api";
 import { showToast } from "@/lib/toast";
-import { getRefetchInterval, toCaseNumber, voteKeys } from "@/lib/trial";
+import { getRefetchInterval, isClosing, toCaseNumber, voteKeys } from "@/lib/trial";
 import type { CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { Button, ButtonLink } from "./button";
@@ -74,6 +74,12 @@ export function ConcernDetail({ id }: { id: number }) {
           </div>
           <p className="leading-[27px] whitespace-pre-line">{concern.body}</p>
 
+          {concern.viewer.canVote && !isClosing(concern, now) && (
+            <a href="#jury" className="self-start font-bold underline underline-offset-4 lg:hidden">
+              투표로 이동 ↓
+            </a>
+          )}
+
           {concern.status === "CLOSED" && (
             <FinalDecision concern={concern} />
           )}
@@ -95,7 +101,19 @@ export function ConcernDetail({ id }: { id: number }) {
           </div>
         </article>
 
-        <aside className="flex flex-col gap-6 lg:row-span-2">
+        <aside id="jury" tabIndex={-1} aria-label="배심원석" className="flex min-w-0 scroll-mt-4 flex-col gap-6 lg:row-span-2">
+          {isClosing(concern, now) && (query.isRefetchError || now - Date.parse(concern.closesAt) >= 60_000) && (
+            <div className="flex flex-col gap-3 rounded-xl border-2 border-ink bg-surface p-4">
+              <p role="status">
+                {query.isRefetchError
+                  ? "결과를 불러오지 못했어요. 자동으로 다시 확인할게요."
+                  : "마감 처리가 늦어지고 있어요. 결과가 나오면 자동으로 표시돼요."}
+              </p>
+              <Button variant="light" disabled={query.isFetching} onClick={() => query.refetch()}>
+                {query.isFetching ? "확인하는 중" : "결과 다시 확인"}
+              </Button>
+            </div>
+          )}
           <JuryPanel concern={concern} now={now} />
           {concern.viewer.isAuthor && readyFeatures.deleteCase && (
             <DeleteButton id={id} />

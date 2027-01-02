@@ -37,7 +37,7 @@ export function JuryBar({ votes }: { votes: VoteCounts }) {
         <span className="text-side-a-text">A {percents.A}%</span>
         <span className="text-side-b-text">B {percents.B}%</span>
       </div>
-      <VoteBar votes={votes} />
+      <div className="jury-result"><VoteBar votes={votes} /></div>
       <div className="flex justify-between text-sm leading-[21px]">
         <span className="text-side-a-text">{votes.a}표</span>
         <span className="text-ink-soft">

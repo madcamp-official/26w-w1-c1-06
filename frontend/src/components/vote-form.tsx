@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { vote } from "@/lib/api";
+import { ApiError, vote } from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { maxLengths, type CaseDetail, type Choice } from "@/lib/types";
 import { Button, ButtonLink } from "./button";
@@ -178,8 +178,15 @@ export function VoteForm({ concern }: { concern: CaseDetail }) {
       return queryClient.invalidateQueries({ queryKey: ["cases"] });
     },
     // 그사이 마감됐거나 로그인이 풀렸을 수 있어 고민을 다시 불러옵니다.
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: caseKey, exact: true }),
+    onError: (error) => {
+      if (error instanceof ApiError &&
+          (error.code === "VOTING_CLOSED" || error.code === "ALREADY_VOTED")) {
+        setIsConfirming(false);
+        showToast(error.message, true);
+        void queryClient.invalidateQueries({ queryKey: ["cases"] });
+      }
+      return queryClient.invalidateQueries({ queryKey: caseKey, exact: true });
+    },
   });
 
   function handleSubmit(event: React.FormEvent) {
