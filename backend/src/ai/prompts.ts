@@ -125,3 +125,23 @@ export const verdictsSchema = {
   },
   required: ['verdictA', 'verdictB'],
 };
+
+// AI-4: "둘 다 아니다"의 새 판결
+export const decisionPrompt = `${common}
+
+배심원 투표에서 optionA도 optionB도 아닌 "둘 다 아니다"가 이겼다. opinions를 모아 새 판결 한 줄을 만든다.
+
+- opinions에서 가장 많이 나온 생각을 고른다. 비슷한 의견은 하나로 묶는다.
+- 의견이 제각각이면 그중 하나를 고르되, 고민을 가장 직접 풀어 주는 것을 고른다.
+- opinions에 없는 해결책을 지어내지 않는다. optionA나 optionB와 같은 뜻이 되지 않게 한다.
+- "~한다"로 끝나는 25자 이내의 행동 문장으로 쓴다.
+- 욕설, 신상 정보, 누군가를 괴롭히거나 깎아내리는 의견은 쓰지 않는다.
+- 쓸 수 있는 의견이 하나도 없으면 decision을 빈 문자열로 둔다.
+
+좋은 예: 함께 치우는 날을 정한다`;
+
+export const decisionSchema = {
+  type: 'object',
+  properties: { decision: { type: 'string' } },
+  required: ['decision'],
+};
