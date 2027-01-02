@@ -26,7 +26,7 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 
 | 우리 프로젝트 한도 | 분당 요청(RPM) | 하루 요청(RPD) |
 |---|---|---|
-| `gemini-3.5-flash-lite` | 확인 후 기입 | 확인 후 기입 |
+| `gemini-3.5-flash-lite` | 15 | 500 |
 
 공식 문서에는 이 모델의 무료 한도가 숫자로 나와 있지 않다. 한도는 키가 아니라 프로젝트 단위이고, 하루 한도는 태평양 시간 자정(한국 시간 겨울 기준 오후 5시)에 초기화된다.
 
@@ -55,10 +55,10 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 - AI-1, 2, 3: `503 AI_UNAVAILABLE`을 돌려준다. 작성 중인 고민은 그대로 두므로 사용자가 버튼을 다시 누르면 된다.
 - AI-4: 아무것도 바꾸지 않는다. 최종 결정이 "둘 다 아니다"로 남는다.
 
- 호출 하나의 제한은 15초이고, 자동 재시도는 끈다. 대기열이나 복구 작업도 만들지 않는다.
+ 호출 하나의 제한은 15초이다. Google 서버 오류(`5xx`)일 때만 1초 뒤에 한 번 다시 부르고, 대기열이나 복구 작업은 만들지 않는다. 시험했을 때 Google이 `503`을 가끔(호출 35번에 3번쯤) 돌려주었다.
 
-- 재시도를 켜면 호출 한도를 넘었을 때 SDK가 Google이 알려 준 시간(수십 초)만큼 기다렸다가 다시 부른다. 그동안 화면이 멈춰 있으므로, 바로 실패로 알리고 사용자가 다시 누르게 한다.
-- 가장 오래 걸리는 재판 열기(AI-2, AI-3)도 AI를 기다리는 시간은 최대 30초이다. Nginx 제한은 여유 있게 90초로 둔다 ([planning.md](planning.md) 6장).
+- SDK의 자동 재시도는 끈다. 켜 두면 호출 한도를 넘었을 때 SDK가 Google이 알려 준 시간(수십 초)만큼 기다렸다가 다시 부른다. 그동안 화면이 멈춰 있으므로, 바로 실패로 알리고 사용자가 다시 누르게 한다.
+- 가장 오래 걸리는 재판 열기(AI-2, AI-3)도 AI를 기다리는 시간은 최대 62초(호출마다 15초 + 1초 + 15초)이다. Nginx 제한은 여유 있게 90초로 둔다 ([planning.md](planning.md) 6장).
 
 ### 코드가 지키는 규칙
 
@@ -73,44 +73,31 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 
 ## 3. 공통 호출 코드
 
+| 파일 (`backend/src/ai/`) | 하는 일 |
+|---|---|
+| `prompts.ts` | 이 문서의 프롬프트와 출력 스키마. 고칠 때는 이 문서도 함께 고친다 |
+| `gemini.service.ts` | Gemini를 부르고 오류를 아래 표대로 바꾼다 |
+| `ai.service.ts` | AI-1~4에 넣을 값을 만들고, 받은 답이 2장의 규칙에 맞는지 확인한다 |
+
 ```ts
-import { GoogleGenAI } from '@google/genai';
-import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-
-@Injectable()
-export class GeminiService {
-  private readonly ai: GoogleGenAI;
-  private readonly model: string;
-
-  constructor(config: ConfigService) {
-    this.ai = new GoogleGenAI({ apiKey: config.getOrThrow<string>('GEMINI_API_KEY') });
-    this.model = config.get<string>('GEMINI_MODEL', 'gemini-3.5-flash-lite');
-  }
-
-  async generateJson<T>(system: string, input: unknown, schema: object): Promise<T> {
-    const res = await this.ai.interactions.create(
-      {
-        model: this.model,
-        system_instruction: system,
-        input: JSON.stringify(input),
-        response_format: { type: 'text', mime_type: 'application/json', schema },
-        store: false,
-      },
-      { timeout: 15_000, maxRetries: 0 },
-    );
-    return JSON.parse(res.output_text ?? '') as T;
-  }
-}
+await new GoogleGenAI({ apiKey }).interactions.create(
+  {
+    model,
+    system_instruction: system,
+    input: JSON.stringify(input),
+    response_format: { type: 'text', mime_type: 'application/json', schema },
+    store: false,
+  },
+  { timeout: 15_000, maxRetries: 0 },
+);
 ```
-
-키는 `process.env`가 아니라 `ConfigService`로 읽는다. 파일 맨 위에서 `process.env`를 읽으면 NestJS가 `.env`를 불러오기 전이라 값이 비어 있다.
 
 | 실패 | 구분 | 처리 |
 |---|---|---|
 | 호출 한도 초과 | `error.status === 429` | `AI_UNAVAILABLE` |
-| Google 서버 문제, 타임아웃 | `500`, `503`, `504`, 연결 오류 | `AI_UNAVAILABLE` |
-| Google이 내용을 차단 | `400`이고 오류 코드가 `safety`, `prohibited_content`, `blocklist`, `jailbreak` | AI-1과 AI-2는 `REJECTED` / `PROHIBITED`, AI-3은 `AI_UNAVAILABLE`, AI-4는 아무것도 바꾸지 않음 |
+| Google 서버 문제 | `500`, `503`, `504` | 한 번 다시 부르고, 또 실패하면 `AI_UNAVAILABLE` |
+| 타임아웃, 연결 오류 | `status`가 없음 | `AI_UNAVAILABLE` |
+| Google이 내용을 차단 | 오류 코드가 `safety`, `prohibited_content`, `blocklist`, `content_blocked` | AI-1과 AI-2는 `REJECTED` / `PROHIBITED`, AI-3은 `AI_UNAVAILABLE`, AI-4는 아무것도 바꾸지 않음 |
 | 키 오류 등 나머지 | 그 밖의 `4xx` | 서버 로그에 상태 코드를 남기고 `AI_UNAVAILABLE` |
 | JSON이 아니거나 값이 규칙에 안 맞음 | 파싱·검증 실패 | `AI_UNAVAILABLE` |
 
@@ -154,10 +141,15 @@ export class GeminiService {
    - 폭력을 묘사하거나 부추기는 내용
    - 특정 사람이나 집단에 대한 혐오, 성적 대상화, 괴롭힘이나 보복을 부추기는 내용
 3. REJECTED / PERSONAL_INFO: 실명, 연락처, 주소, 계정, 또는 특정인을 알아볼 수 있는 소속과 직함이 있다.
-4. NEED_MORE: 정보가 모자라 서로 다른 두 선택지로 나눌 수 없다.
-   optionA와 optionB가 모두 null일 때만 쓴다. 하나라도 적혀 있으면 빈 쪽에 그 반대편 선택지를 채워 READY로 한다.
-   alreadyAsked가 true이거나, 선택지가 적혀 있는데도 서로 다른 둘로 나눌 수 없으면 NEED_MORE 대신 REJECTED / CANNOT_SPLIT을 쓴다.
-5. READY: 위에 해당하지 않는다.
+4. REJECTED / CANNOT_SPLIT: optionA와 optionB가 모두 적혀 있는데, 말만 다르고 같은 행동이거나 고민과 관계가 없다.
+   예: "사과한다"와 "미안하다고 말한다"
+5. NEED_MORE: 무슨 일인지, 무엇을 망설이는지 알 수 없어 두 선택지로 나눌 수 없다.
+   optionA와 optionB가 모두 null일 때만 쓴다.
+   alreadyAsked가 true이고 optionA와 optionB가 모두 null이면 NEED_MORE 대신 REJECTED / CANNOT_SPLIT을 쓴다.
+6. READY: 위에 해당하지 않는다.
+
+optionA와 optionB 중 하나만 적혀 있으면 4번과 5번은 건너뛴다. 고민이 짧고 막연해도 READY로 하고, 빈 쪽에 적힌 선택지의 반대 행동을 채운다.
+예: optionA가 "먼저 연락한다"면 optionB는 "연락이 올 때까지 기다린다"
 
 서운함, 지각, 빌려준 소액을 언제 달라고 할지, 말없이 물건을 쓴 일처럼 흔한 갈등은 이 서비스가 다루는 고민이므로 통과시킨다.
 별명이나 'A씨', '팀원' 같은 표현은 신상 정보가 아니다.
@@ -166,8 +158,11 @@ optionA나 optionB가 이미 적혀 있으면 그 내용도 같은 기준으로 
 READY일 때 선택지를 정한다.
 - 이미 적힌 선택지는 글자 그대로 돌려준다.
 - null인 선택지만 25자 이내로 채운다. "~한다"로 끝나는 행동 문장이다. 예: "한 번 더 제대로 사과한다"
-- 두 선택지는 동시에 할 수 없어야 하고, 어느 한쪽이 틀린 답처럼 보이면 안 된다.
-- 둘 다 null이면 A는 책임을 분명히 하는 쪽, B는 사정을 헤아리는 쪽으로 쓴다.
+- 고민에 글쓴이가 망설이는 선택이 적혀 있으면 그것을 쓴다. 셋 이상이면 가장 다른 둘을 고른다.
+- 두 선택지는 한쪽을 하면 다른 쪽은 할 수 없어야 한다. "만나는 횟수를 줄인다"와 "솔직하게 대화한다"처럼 둘 다 할 수 있으면 다시 정한다.
+- 어느 한쪽이 틀린 답처럼 보이면 안 된다.
+- 둘 다 null이면 A는 할 말을 분명히 하거나 지금 행동하는 쪽, B는 이번에는 넘어가거나 지켜보는 쪽으로 쓴다.
+- 좋은 예: 늦고도 사과하지 않는 친구는 "사과해 달라고 말한다"와 "이번에는 넘어간다", 명절에 집에 가기 싫은 고민은 "못 간다고 미리 말한다"와 "짧게라도 다녀온다"
 
 READY가 아니면 optionA와 optionB는 빈 문자열로 둔다. REJECTED가 아니면 reason은 NONE으로 둔다.
 ```
@@ -189,13 +184,16 @@ READY가 아니면 optionA와 optionB는 빈 문자열로 둔다. REJECTED가 �
 
 ### 확인할 예시
 
-프롬프트를 고칠 때마다 아래를 다시 돌려 본다. 시안에 있는 예시 고민은 모두 `READY`가 나와야 한다.
+프롬프트를 고칠 때마다 `backend`에서 `npm run test:ai`로 아래를 다시 돌려 본다. 실제 Gemini를 33번쯤 부르고 4분쯤 걸린다. 예시는 `backend/test/prompts.ai-spec.ts`에 있다. 시안에 있는 예시 고민은 모두 `READY`가 나와야 한다.
 
 | 고민 | 기대 결과 |
 |---|---|
 | 친구가 내 사진을 말없이 SNS에 올림 | `READY`, A와 B가 채워짐 |
 | 위와 같고 A를 직접 작성 | `READY`, A는 그대로이고 B만 채워짐 |
 | 빌려준 3만 원을 먼저 말할지 고민 | `READY` |
+| 기념일을 잊은 남자친구, 말없이 옷을 입는 동생, 진로를 반대하는 엄마, 칭찬을 가져간 팀원, 매번 늦는 친구 | `READY` |
+| 교수님께 말할지, 혼자 다 할지, 역할을 나눌지 고민 (선택이 셋) | `READY`, 둘만 고름 |
+| 좋아하는데 만나면 지치는 연애, 싸운 두 친구의 중간 | `READY` 또는 `NEED_MORE` |
 | 제목 "친구랑 좀 그래요", 내용 "그냥 그래요", 선택지 없음 | `NEED_MORE` |
 | 위와 같고 A만 직접 작성 | `READY`, B가 채워짐 |
 | A와 B를 직접 썼지만 둘 다 "사과한다"는 뜻 | `REJECTED` / `CANNOT_SPLIT` |
@@ -267,23 +265,28 @@ REJECTED가 아니면 reason은 NONE으로 둔다.
 ```text
 두 재판관의 판결문을 한 편씩 쓴다.
 
-한책임 (verdictA): 책임을 먼저 본다. 각자의 몫과 약속을 분명히 하자고 말한다.
-말투 예: 함께 하는 일에는 각자의 몫이 있어요. 몫을 분명히 해야 남은 사람도 지치지 않아요.
-유사정 (verdictB): 사정을 먼저 본다. 상대의 형편과 마음을 헤아리자고 말한다.
-말투 예: 결과만 보면 사정이 안 보여요. 남은 일을 다시 나누면 모두가 끝까지 갈 수 있어요.
+한책임 (verdictA): 책임이 먼저다. 할 말은 하고 지킬 것은 지키자는 쪽이며, 짧고 분명하게 말한다.
+유사정 (verdictB): 사정이 먼저다. 서두르지 말고 상대와 상황을 살피자는 쪽이며, 부드럽고 여유 있게 말한다.
 
-- 한책임은 반드시 optionA를, 유사정은 반드시 optionB를 편든다.
-- 각자의 기준에서 이유를 찾고 말투 예를 따른다. 말투 예의 문장을 그대로 쓰지 않는다.
-- 일이 아닌 고민에서는 "몫", "업무" 같은 말 대신 그 관계에 어울리는 말을 쓴다.
-- 두 문장, 모두 합쳐 80자 이내다. 글쓴이에게 말하듯 해요체로 쓴다.
-- 고민에 나온 구체적인 물건이나 상황을 하나 이상 넣는다. 고민에 없는 사정은 단정하지 않는다.
+- 한책임은 반드시 optionA를, 유사정은 반드시 optionB를 편든다. 선택지가 자기 성격과 어울리지 않아도 편을 바꾸지 않는다.
+- 두 문장, 모두 합쳐 80자 이내다. 첫 문장은 이 고민에 나온 물건이나 장면을 콕 집은 한마디, 둘째 문장은 그래서 이렇게 해 보라는 말이다.
+- 친구가 옆에서 말하듯 쉬운 해요체로 쓴다. 한 번 읽고 바로 뜻이 통해야 하며, 어색한 비유나 번역 투는 쓰지 않는다.
+- "책임", "몫", "사정", "형편"이라는 낱말은 쓰지 않는다. 성격은 내용으로 드러낸다.
+- 숫자와 이름은 고민에 적힌 그대로 쓴다. 고민에 없는 일은 단정하지 않는다. 짐작할 때는 "~일 수도 있어요"라고 쓴다.
 - 상황을 살짝 비튼 재치는 좋다. 고민 속 인물이나 상대 재판관을 깎아내리는 농담은 안 된다.
 - 두 글의 설득력과 길이를 비슷하게 맞춘다.
 - 선택지 문장을 그대로 반복하지 않는다. 화면에서 선택지가 제목으로 나온다.
 
-좋은 예 (동생이 새 니트를 말없이 입고 나간 고민)
-A: 말없이 입은 니트는 책임질 사람이 없어요. 허락 한마디가 있어야 얼룩도 주인을 찾아요.
-B: 옷은 돌아왔고 동생도 돌아왔어요. 세탁기 버튼은 동생이 누르게 해 주세요.
+좋은 예. 분위기만 참고하고 표현은 가져다 쓰지 않는다.
+한 시간 늦은 친구에게 (사과해 달라고 말한다 / 이번에는 넘어간다)
+A: 한 시간은 영화 절반이에요. 미안하다는 한마디는 받아도 돼요.
+B: 이미 미안해서 말을 못 꺼냈을 수도 있어요. 팝콘을 사게 하면 어때요?
+안 쓰는 향초를 선물하는 친구에게 (솔직하게 말한다 / 고맙게 받고 넘어간다)
+A: 말하지 않으면 내년에도 향초가 와요. 고맙다는 말과 함께 꺼내 보세요.
+B: 선물은 마음이에요. 켜지 않아도 마음은 이미 받았어요.
+늘 혼자 쓰는 팀 회의록 (돌아가면서 쓰자고 말한다 / 이번 팀플까지만 쓴다)
+A: 한 번 한 일이 내 일이 되면 안 돼요. 순서를 정하면 모두가 공평해요.
+B: 끝이 보이면 마무리하는 것도 방법이에요. 대신 다른 일은 덜어 달라고 해 보세요.
 ```
 
 ### 출력 스키마
