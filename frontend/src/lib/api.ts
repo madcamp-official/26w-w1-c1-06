@@ -156,8 +156,11 @@ export const vote = (
 ) => request<CaseDetail>("POST", `/api/cases/${id}/votes`, input);
 export const getComments = (id: number) =>
   request<{ items: CaseComment[] }>("GET", `/api/cases/${id}/comments`);
-export const addComment = (id: number, body: string) =>
-  request<CaseComment>("POST", `/api/cases/${id}/comments`, { body });
+// 답글이면 parentId에 원댓글의 번호를 넣습니다.
+export const addComment = (
+  id: number,
+  input: { body: string; parentId?: number },
+) => request<CaseComment>("POST", `/api/cases/${id}/comments`, input);
 
 // 고민 접수
 export const submitDraft = (input: DraftInput) =>

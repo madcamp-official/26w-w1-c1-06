@@ -24,7 +24,7 @@ import { MY_NICKNAME, seeds } from "./seeds";
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 const PAGE_SIZE = 9;
-const STORAGE_KEY = "concern-court-api-v2";
+const STORAGE_KEY = "concern-court-api-v3";
 
 type MockCase = {
   id: number;
@@ -171,7 +171,7 @@ function route(
       requireResult(found, db);
       return ok({
         items: [...found.comments].sort((a, b) =>
-          b.createdAt.localeCompare(a.createdAt),
+          a.createdAt.localeCompare(b.createdAt),
         ),
       });
     }
@@ -194,9 +194,9 @@ function route(
         return { status: 201, data: toDetail(found, db) };
       }
       requireResult(found, db);
-      const text = (body as { body: string }).body;
-      checkLength(text, maxLengths.comment);
-      const comment = addComment(db, found, text);
+      const input = body as { body: string; parentId?: number };
+      checkLength(input.body, maxLengths.comment);
+      const comment = addComment(db, found, input);
       return { status: 201, data: comment };
     }
 
@@ -384,10 +384,18 @@ function addVote(
 function addComment(
   db: Database,
   found: MockCase,
-  body: string,
+  { body, parentId = null }: { body: string; parentId?: number | null },
 ): CaseComment {
+  // 답글은 같은 고민의 원댓글에만 달 수 있습니다.
+  if (
+    parentId !== null &&
+    !found.comments.some((c) => c.id === parentId && c.parentId === null)
+  ) {
+    throw new MockError(404, "NOT_FOUND", "답글을 달 댓글을 찾을 수 없어요.");
+  }
   const comment: CaseComment = {
     id: db.nextId++,
+    parentId,
     nickname: MY_NICKNAME,
     isAuthor: found.isMine,
     choice: found.myChoice,
@@ -592,6 +600,7 @@ function createDatabase(): Database {
           .map(([, , body]) => ({ choice: "NEITHER", body })),
         comments: comments.map(([choice, nickname, body], index) => ({
           id: seed.id * 100 + index,
+          parentId: null,
           isAuthor: choice === null && nickname === seed.authorNickname,
           nickname,
           choice,
