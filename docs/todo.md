@@ -65,14 +65,14 @@ SQL은 [db-schema.md](db-schema.md) 5장, AI 프롬프트는 [ai-spec.md](ai-spe
 
 ## 5. 배포
 
-구성은 [planning.md](planning.md) 6장에 있다. Google 로그인은 실제 주소에서만 확인할 수 있으므로 **기능이 덜 끝났어도 먼저 배포해 본다.**
+구성은 [planning.md](planning.md) 6장, VM에서 칠 명령어는 [deployment.md](deployment.md)에 있다. Google 로그인은 실제 주소에서만 확인할 수 있으므로 **기능이 덜 끝났어도 먼저 배포해 본다.**
 
 - [ ] VM, VPN, 도메인 키를 받았는지 확인. VPN 비밀번호를 5번 틀리면 계정이 잠긴다
-- [ ] `web`(Nginx + 화면), `api`, `db`를 켜는 배포용 Dockerfile과 Compose 파일
-- [ ] Nginx: `/api` 넘기기, 나머지 주소는 `index.html`, `proxy_read_timeout 90s`
-- [ ] `api`가 켜질 때 DB 마이그레이션 먼저 실행
+- [x] `web`(Nginx + 화면), `api`, `db`를 켜는 배포용 Dockerfile과 Compose 파일
+- [x] Nginx: `/api` 넘기기, 나머지 주소는 `index.html`, `proxy_read_timeout 90s`
+- [x] `api`가 켜질 때 DB 마이그레이션 먼저 실행
 - [ ] cloudflared 터널로 `https://<이름>.madcamp-kaist.org` 연결
-- [ ] VM의 `.env`: 긴 무작위 `JWT_SECRET`, 새 DB 비밀번호, 배포 주소
+- [ ] VM의 `deploy/.env`: 긴 무작위 `JWT_SECRET`, 새 DB 비밀번호, 배포 주소
 - [ ] Google OAuth에 배포용 콜백 주소 등록. 앱이 "테스트" 상태면 등록한 계정만 로그인되므로 공개 상태로 바꾸기
 - [ ] 팀원이 아닌 계정으로 로그인해 보기
 

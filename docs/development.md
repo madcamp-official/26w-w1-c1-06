@@ -1,6 +1,6 @@
 # 개발 가이드
 
-처음 실행하는 방법은 [README의 실행 방법](../README.md#실행-방법)에 있습니다.
+처음 실행하는 방법은 [README의 실행 방법](../README.md#실행-방법)에, 배포하는 방법은 [배포 가이드](deployment.md)에 있습니다.
 
 ## 전체 흐름
 
@@ -34,6 +34,7 @@ frontend/src/
 
 backend/
   drizzle.config.ts      테이블을 만드는 명령(drizzle-kit)의 설정
+  migrate.js             배포할 때 api가 켜지기 전에 DB에 SQL을 적용하는 코드
   src/
     main.ts              서버를 켜는 곳
     app.module.ts        기능 모듈을 모으는 곳
@@ -48,6 +49,8 @@ backend/
     comments/            댓글 API (보기, 쓰기)
     common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사, Swagger 설정)
     health/              연결 확인 API
+
+deploy/                  배포용 Compose 파일과 환경변수 예시
 ```
 
 ## Flutter, Java와 비교하면

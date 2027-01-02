@@ -161,7 +161,7 @@ npm run dev
 
 http://localhost:3000/health 에 "백엔드와 DB에 연결됐어요."가 보이면 준비가 끝난 것입니다.
 API 문서(Swagger)는 http://localhost:4000/api/docs 에서 볼 수 있습니다.
-폴더 구조와 개발 방법은 [개발 가이드](docs/development.md)를 참고하세요.
+폴더 구조와 개발 방법은 [개발 가이드](docs/development.md)를, 배포 방법은 [배포 가이드](docs/deployment.md)를 참고하세요.
 
 ### 기술 스택
 
@@ -170,7 +170,7 @@ API 문서(Swagger)는 http://localhost:4000/api/docs 에서 볼 수 있습니�
 | Frontend | React 19, Vite 8, React Router 8, TypeScript, Tailwind CSS 4 |
 | Backend | NestJS 12, TypeScript, Drizzle ORM |
 | Database | PostgreSQL 17 |
-| Deployment |  |
+| Deployment | KCLOUD VM, Docker Compose, Nginx, cloudflared |
 | 기타 |  |
 
 ---
