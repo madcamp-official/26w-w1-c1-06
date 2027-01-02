@@ -39,7 +39,7 @@ export function HomePage() {
 
       <section className="mx-auto max-w-[1168px] px-6 pt-12 pb-20">
         <div className="mb-7 flex items-end justify-between gap-4">
-          <h2 className="font-title text-[40px] leading-[48px]">고민 TOP 10</h2>
+          <h2 className="font-title text-[32px] leading-10 whitespace-nowrap sm:text-[40px] sm:leading-[48px]">고민 TOP 10</h2>
           <Link
             to="/concerns"
             className="leading-[27px] font-bold whitespace-nowrap underline-offset-4 hover:underline"

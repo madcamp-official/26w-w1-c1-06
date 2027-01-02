@@ -40,7 +40,7 @@ export function SiteHeader() {
           </span>
         </Link>
 
-        <nav className="-mx-1.5 flex items-center gap-1 text-sm sm:mx-0 sm:gap-2 sm:text-base">
+        <nav className="-mx-1.5 flex flex-wrap items-center text-sm sm:mx-0 sm:gap-2 sm:text-base">
           {menus.map(({ to, name }) => {
             // 고민 접수(/concerns/new)에는 따로 버튼이 있습니다.
             const isCurrent =
@@ -59,7 +59,7 @@ export function SiteHeader() {
           })}
           <Link
             to="/concerns/new"
-            className="rounded-[10px] border-3 border-ink bg-stamp px-1.5 py-1 leading-[27px] font-bold whitespace-nowrap text-white shadow-button hover:bg-[#c22921] active:translate-1 active:shadow-none sm:mr-3 sm:px-4"
+            className="rounded-[10px] border-3 border-ink bg-stamp px-1.5 py-1 leading-[27px] font-bold mr-1 whitespace-nowrap text-white shadow-button hover:bg-[#c22921] active:translate-1 active:shadow-none sm:mr-3 sm:px-4"
           >
             고민 접수
           </Link>
