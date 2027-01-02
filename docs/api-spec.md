@@ -32,7 +32,7 @@
 | 403 | `OWN_CASE` | 자기 고민에 투표 |
 | 403 | `NOT_AUTHOR` | 남의 고민을 삭제 |
 | 403 | `RESULT_HIDDEN` | 아직 볼 수 없는 댓글을 조회하거나 댓글을 작성 |
-| 404 | `NOT_FOUND` | 사건이나 작성 중인 고민이 없음 (삭제 포함) |
+| 404 | `NOT_FOUND` | 사건, 작성 중인 고민, 답글을 달 댓글이 없음 (삭제 포함) |
 | 409 | `DRAFT_STATUS` | 지금 단계에서 할 수 없는 요청 |
 | 409 | `ALREADY_VOTED` | 이미 투표함 |
 | 409 | `VOTING_CLOSED` | 마감된 고민에 투표 |
@@ -232,7 +232,7 @@
 - `votes`와 `decision`은 `OPEN`이면 항상 `null`이다. 글쓴이와 투표한 사람에게도 진행 중인 득표율은 상세에서만 보여 준다.
 - 끝난 사건의 `votes`는 `{ "a": 7, "b": 6, "neither": 13 }`이다.
 - `decision`은 화면에 그대로 쓰는 최종 결정이다. 이긴 선택지이거나 AI가 만든 새 판결이고, `CLOSED`가 아니면 `null`이다.
-- `commentCount`는 댓글 수이다. 투표할 때 적은 의견은 세지 않는다.
+- `commentCount`는 답글까지 센 댓글 수이다. 투표할 때 적은 의견은 세지 않는다.
 - `isMine`과 `voted`는 내가 쓴 고민인지, 내가 투표했는지이다. 로그인 전에는 항상 `false`이다.
 - `extended`는 마감 때 단독 1위가 없어서 한 번이라도 연장했으면 `true`이고, 끝난 뒤에도 그대로이다. 재판 중이면 남은 시간 앞에 "연장 중"을 붙인다. `closesAt`은 연장된 마감 시각이다.
 
@@ -347,16 +347,18 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 
 ### GET /api/cases/{caseId}/comments
 
-댓글을 최신순으로 모두 보낸다.
+댓글과 답글을 오래된 순으로 모두 보낸다.
 
 ```json
 {
   "items": [
-    { "id": 55, "nickname": "익명의 수달", "isAuthor": false, "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
+    { "id": 55, "parentId": null, "nickname": "익명의 수달", "isAuthor": false, "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" },
+    { "id": 58, "parentId": 55, "nickname": "익명의 고라니", "isAuthor": true, "choice": null, "body": "의견 감사합니다!", "createdAt": "2027-01-01T05:40:00.000Z" }
   ]
 }
 ```
 
+- `parentId`: 답글이면 원댓글의 `id`, 댓글이면 `null`. 화면에서는 답글을 원댓글 아래에 모은다.
 - `isAuthor`: 고민을 올린 글쓴이가 쓴 댓글인지. `true`면 편 대신 "의뢰인"을 표시한다.
 - `choice`: 쓴 사람이 이 고민에 투표한 선택지. 투표하지 않았으면 `null`
 
@@ -365,7 +367,10 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 ### POST /api/cases/{caseId}/comments
 
 ```json
-{ "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요." }
+{ "body": "의견 감사합니다!", "parentId": 55 }
 ```
 
-`body`는 1~300자. 응답 `201`: 만든 댓글 하나 (위 `items`의 한 항목과 같은 모양). 에러: `NOT_FOUND`, `RESULT_HIDDEN`
+- `body`: 1~300자. 답글도 같다
+- `parentId`: 답글을 달 원댓글의 `id`. 댓글이면 빼거나 `null`로 보낸다. 같은 고민의 원댓글이어야 하고, 답글에는 다시 답글을 달 수 없다. 맞는 댓글이 없으면 `NOT_FOUND`
+
+응답 `201`: 만든 댓글 하나 (위 `items`의 한 항목과 같은 모양). 에러: `NOT_FOUND`, `RESULT_HIDDEN`
