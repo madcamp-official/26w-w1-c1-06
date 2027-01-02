@@ -42,7 +42,7 @@ export function VotePreview({
       <div
         inert
         aria-hidden
-        className="flex flex-col gap-[9px] opacity-45 select-none"
+        className="flex flex-col my-3 gap-[calc(14px*2/3)] opacity-45 select-none"
       >
         {getChoices(concern).map((choice) => (
           <div key={choice.value} className={choiceStyle}>
@@ -78,8 +78,8 @@ export function ChoiceFields({
 
   return (
     <>
-      <fieldset className="flex min-w-0 flex-col gap-[9px]">
-        <legend className="mb-3 font-title text-2xl leading-8">
+      <fieldset className="flex min-w-0 flex-col gap-3.5">
+        <legend className="mb-6 font-title text-2xl leading-8">
           {isNeither ? "그럼 어떻게 하면 좋을까요?" : title}
         </legend>
         {isNeither && (
@@ -87,30 +87,32 @@ export function ChoiceFields({
             의견을 꼭 적어야 투표할 수 있어요.
           </p>
         )}
-        {getChoices(options).map(({ value, label }) => (
-          <label
-            key={value}
-            className={`cursor-pointer ${choiceStyle} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-side-a ${
-              choice === value
-                ? selectedStyles[value]
-                : "bg-white hover:bg-surface"
-            }`}
-          >
-            <input
-              type="radio"
-              name="choice"
-              value={value}
-              checked={choice === value}
-              onChange={() => onChoice(value)}
-              className="sr-only"
-            />
-            {label}
-          </label>
-        ))}
+        <div className="flex flex-col gap-[calc(14px*2/3)]">
+          {getChoices(options).map(({ value, label }) => (
+            <label
+              key={value}
+              className={`cursor-pointer ${choiceStyle} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-side-a ${
+                choice === value
+                  ? selectedStyles[value]
+                  : "bg-white hover:bg-surface"
+              }`}
+            >
+              <input
+                type="radio"
+                name="choice"
+                value={value}
+                checked={choice === value}
+                onChange={() => onChoice(value)}
+                className="sr-only"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
 
       {choice && (
-        <div className="flex flex-col gap-2">
+        <div className="mt-2 flex flex-col gap-2">
           <Field
             label={isNeither ? "내 의견 (필수)" : "내 의견 (선택)"}
             rows={3}
@@ -211,7 +213,7 @@ export function VoteForm({ concern }: { concern: CaseDetail }) {
       />
       {showError && !choice && <ErrorText>하나를 골라 주세요.</ErrorText>}
 
-      <Button type="submit" disabled={needsOpinion}>
+      <Button type="submit" className="mt-3" disabled={needsOpinion}>
         {needsOpinion ? "의견을 적어 주세요" : "투표하기"}
       </Button>
       <p className="text-sm leading-[22px] text-ink-soft">
