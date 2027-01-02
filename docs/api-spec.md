@@ -31,7 +31,7 @@
 | 401 | `LOGIN_REQUIRED` | 로그인하지 않음 |
 | 403 | `OWN_CASE` | 자기 고민에 투표 |
 | 403 | `NOT_AUTHOR` | 남의 고민을 삭제 |
-| 403 | `RESULT_HIDDEN` | 아직 볼 수 없는 의견과 댓글을 조회하거나 댓글을 작성 |
+| 403 | `RESULT_HIDDEN` | 아직 볼 수 없는 댓글을 조회하거나 댓글을 작성 |
 | 404 | `NOT_FOUND` | 사건이나 작성 중인 고민이 없음 (삭제 포함) |
 | 409 | `DRAFT_STATUS` | 지금 단계에서 할 수 없는 요청 |
 | 409 | `ALREADY_VOTED` | 이미 투표함 |
@@ -60,10 +60,10 @@
 | GET | `/api/cases/{caseId}` | 누구나 | 고민 상세 |
 | DELETE | `/api/cases/{caseId}` | 글쓴이 | 고민 삭제 |
 | POST | `/api/cases/{caseId}/votes` | 로그인 | 투표 |
-| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 사람 | 의견과 댓글 |
+| GET | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 사람 | 댓글 |
 | POST | `/api/cases/{caseId}/comments` | 결과를 볼 수 있는 로그인 사용자 | 댓글 쓰기 |
 
-**결과를 볼 수 있는 사람**은 한 줄로 판단한다: `status가 OPEN이 아니다` 또는 `이 사건에 투표했다`. 글쓴이는 자기 고민에 투표할 수 없으므로 마감 전에는 자동으로 제외된다.
+**결과를 볼 수 있는 사람**은 한 줄로 판단한다: `status가 OPEN이 아니다` 또는 `글쓴이다` 또는 `이 사건에 투표했다`. 글쓴이는 투표할 수 없지만 마감 전에도 결과를 보고 댓글을 쓸 수 있다.
 
 ---
 
@@ -227,10 +227,10 @@
 }
 ```
 
-- `votes`와 `decision`은 `OPEN`이면 항상 `null`이다. 투표한 사람에게도 진행 중인 득표율은 상세에서만 보여 준다.
+- `votes`와 `decision`은 `OPEN`이면 항상 `null`이다. 글쓴이와 투표한 사람에게도 진행 중인 득표율은 상세에서만 보여 준다.
 - 끝난 사건의 `votes`는 `{ "a": 7, "b": 6, "neither": 13 }`이다.
 - `decision`은 화면에 그대로 쓰는 최종 결정이다. 이긴 선택지이거나 AI가 만든 새 판결이고, `CLOSED`가 아니면 `null`이다.
-- `commentCount`는 "둘 다 아니다"의 의견과 댓글을 합친 수이다.
+- `commentCount`는 댓글 수이다. 투표할 때 적은 의견은 세지 않는다.
 - `isMine`과 `voted`는 내가 쓴 고민인지, 내가 투표했는지이다. 로그인 전에는 항상 `false`이다.
 - `extended`가 `true`이고 `voteCount`가 0인 재판 중 고민은 남은 시간 대신 "24시간 연장"으로 표시한다.
 
@@ -293,6 +293,7 @@
   "closesAt": "2027-01-02T03:00:00.000Z",
   "votes": null,
   "decision": null,
+  "opinions": [],
   "viewer": {
     "isAuthor": false,
     "myChoice": null,
@@ -307,12 +308,13 @@
 | `result` | `CLOSED`일 때만 `A` / `B` / `NEITHER`. 나머지는 `null` |
 | `votes` | `canSeeResult`일 때만 `{ "a": 71, "b": 42, "neither": 15 }`. 나머지는 `null` |
 | `decision` | 최종 결정. `CLOSED`일 때만 값이 있고 CaseCard와 같다 |
+| `opinions` | 이긴 편의 최근 의견. 별명 없이 글만 2개까지: `["한 달만 더 지켜보고 정하세요."]`. `CLOSED`가 아니거나 의견이 없으면 `[]` |
 | `viewer.myChoice` | 내가 고른 선택지. 투표하지 않았으면 `null` |
 | `viewer.canVote` | 로그인했고, 재판 중이고, 글쓴이가 아니고, 아직 투표하지 않음 |
+| `viewer.canSeeResult` | 마감됐거나, 글쓴이거나, 투표함 |
 
 - `NEITHER`로 결정되면 `decision`은 AI가 만든 새 판결이다. AI가 아직 만드는 중이거나 실패했으면 "둘 다 아니다"이다.
 - 표 수 문장("배심원 58명 중 34명이 A를 골랐어요.")은 프론트엔드가 `result`와 `votes`로 만든다.
-- `NEITHER`일 때 함께 보여 줄 의견 2개는 의견과 댓글 목록에서 `type`이 `OPINION`인 것 중 앞의 2개를 쓴다.
 - 고민 번호(`2027고민0013`)는 프론트엔드가 `createdAt`의 연도와 `id`로 만든다.
 - `closesAt`이 지났는데 `status`가 `OPEN`이면 마감 처리 중(최대 1분)이다.
 
@@ -326,7 +328,7 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 
 ---
 
-## 5. 투표, 의견과 댓글
+## 5. 투표와 댓글
 
 ### POST /api/cases/{caseId}/votes
 
@@ -335,7 +337,7 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 ```
 
 - `choice`: `A` / `B` / `NEITHER`
-- `opinion`: `NEITHER`일 때만 보내고 1~300자로 필수. `A`와 `B`에 보내면 `VALIDATION_ERROR`
+- `opinion`: 1~300자. `NEITHER`면 필수, `A`와 `B`는 선택이다. 적지 않았으면 빼거나 `null`로 보낸다. 빈 문자열은 `VALIDATION_ERROR`. 댓글 목록에는 나오지 않고 마감 후 판결에만 쓴다
 
 응답 `201`: `GET /api/cases/{caseId}`와 같다. 투표했으므로 `votes`가 채워져 있어 화면을 바로 바꿀 수 있다.
 
@@ -343,19 +345,17 @@ NestJS에서는 `today`와 `top10`을 `:caseId`보다 위에 적는다. 아래�
 
 ### GET /api/cases/{caseId}/comments
 
-"둘 다 아니다"의 의견과 댓글을 합쳐 최신순으로 모두 보낸다.
+댓글을 최신순으로 모두 보낸다.
 
 ```json
 {
   "items": [
-    { "type": "OPINION", "id": 901, "nickname": "익명의 펭귄", "choice": "NEITHER", "body": "이름은 남기되 맡은 역할을 따로 적으면 어떨까요?", "createdAt": "2027-01-01T06:00:00.000Z" },
-    { "type": "COMMENT", "id": 55, "nickname": "익명의 수달", "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
+    { "id": 55, "nickname": "익명의 수달", "choice": "A", "body": "미리 말만 했어도 이렇게까지는 안 됐을 것 같아요.", "createdAt": "2027-01-01T05:20:00.000Z" }
   ]
 }
 ```
 
 - `choice`: 쓴 사람이 이 고민에 투표한 선택지. 투표하지 않았으면 `null`
-- `id`는 `type`마다 따로 매겨지므로, 화면에서 구분할 때는 `type`과 `id`를 함께 쓴다.
 
 에러: `NOT_FOUND`, `RESULT_HIDDEN`
 

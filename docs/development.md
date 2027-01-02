@@ -43,6 +43,8 @@ backend/
     auth/                구글 로그인과 내 로그인 상태 API. 로그인이 필요한 API에는 LoginGuard를 붙입니다
     ai/                  Gemini 호출과 프롬프트
     drafts/              고민 접수 API (제출, 되묻기, 재판 열기)
+    cases/               고민 조회 API (목록, 상세)
+    votes/               투표 API
     common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사)
     health/              연결 확인 API
 ```

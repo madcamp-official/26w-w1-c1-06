@@ -57,7 +57,7 @@ erDiagram
 | `users` | 로그인 계정과 별명 |
 | `case_drafts` | 재판을 열기 전 고민. 계정당 하나이고, 재판이 열리면 지운다 |
 | `cases` | 공개된 고민과 재판관 판결문 2편. 여기에 있으면 누구나 볼 수 있다 |
-| `votes` | 투표와 "둘 다 아니다"의 의견 |
+| `votes` | 투표와 그때 적은 의견. 의견은 마감 후 판결에만 쓴다 |
 | `comments` | 댓글 |
 
 재판관 2명은 바뀌지 않으므로 테이블 대신 코드 상수로 둔다. `verdict_a`는 한책임, `verdict_b`는 유사정의 글이다. 나중에 재심을 만들어 판결문이 여러 벌 필요해지면 그때 테이블로 나눈다.
@@ -130,10 +130,10 @@ AI 검사에서 거절되거나 위험으로 분류된 글은 저장하지 않�
 | id | integer | PK | |
 | case_id, user_id | integer | FK, 둘을 묶어 UNIQUE | 고민당 한 번 |
 | choice | vote_choice | NOT NULL | |
-| opinion | varchar(300) | `NEITHER`면 필수, 아니면 NULL | |
+| opinion | varchar(300) | `NEITHER`면 필수 | `A`와 `B`는 적지 않았으면 NULL |
 | created_at | timestamptz | NOT NULL | |
 
-의견은 `NEITHER`에만 있으므로, 화면의 "의견과 댓글" 수는 `votes_neither + 댓글 수`이다.
+`opinion`은 댓글이 아니므로 댓글 목록과 댓글 수에 넣지 않는다. 마감 후 이긴 편의 최근 의견 2개만 보여 준다.
 
 ### comments
 
@@ -232,7 +232,7 @@ export const votes = pgTable('votes', {
 }, (t) => [
   unique('votes_case_user_key').on(t.caseId, t.userId),
   index('votes_user_idx').on(t.userId),
-  check('vote_opinion_only_neither', sql`(${t.choice} = 'NEITHER') = (${t.opinion} IS NOT NULL)`),
+  check('vote_neither_has_opinion', sql`${t.choice} <> 'NEITHER' OR ${t.opinion} IS NOT NULL`),
 ]);
 
 export const comments = pgTable('comments', {
@@ -258,7 +258,7 @@ export const comments = pgTable('comments', {
 
 ### 투표
 
-한 트랜잭션에서 득표수를 먼저 올리고 투표를 저장한다. 조건에 맞는 행이 없으면 마감됐거나 자기 고민이다. 이미 투표했다면 UNIQUE 제약에 걸려 득표수까지 함께 취소된다.
+한 트랜잭션에서 득표수를 먼저 올리고 투표를 저장한다. 조건에 맞는 행이 없으면 마감됐거나 자기 고민이다. 이미 투표했다면 UNIQUE 제약 때문에 저장되지 않으므로, 오류를 던져 올린 득표수까지 함께 취소한다.
 
 ```ts
 const column = { A: 'votesA', B: 'votesB', NEITHER: 'votesNeither' } as const;
@@ -277,11 +277,16 @@ await db.transaction(async (tx) => {
     .returning({ id: cases.id });
   if (updated.length === 0) throw new Error('NOT_VOTABLE'); // 없음, 마감, 자기 고민을 구분해 응답한다
 
-  await tx.insert(votes).values({ caseId, userId, choice, opinion }); // A와 B의 opinion은 null
+  const saved = await tx
+    .insert(votes)
+    .values({ caseId, userId, choice, opinion }) // A와 B는 opinion이 null일 수 있다
+    .onConflictDoNothing({ target: [votes.caseId, votes.userId] })
+    .returning({ id: votes.id });
+  if (saved.length === 0) throw new Error('ALREADY_VOTED');
 });
 ```
 
-Drizzle은 DB 오류를 감싸서 던진다. 이미 투표했는지는 `error.code`가 아니라 **`error.cause.code === '23505'`**로 확인한다.
+실제 코드는 `backend/src/votes/votes.service.ts`에 있다.
 
 ### 마감 처리
 
@@ -352,48 +357,30 @@ TOP 10은 열 때마다 계산한다. 고민 목록은 여기에 카테고리와
 const rows = await db
   .select({
     ...getTableColumns(cases),
-    talkCount: db.$count(comments, eq(comments.caseId, cases.id)),
+    commentCount: db.$count(comments, eq(comments.caseId, cases.id)),
   })
   .from(cases)
   .where(eq(cases.status, 'OPEN'))
   .orderBy(desc(cases.voteCount), desc(cases.createdAt))
   .limit(10);
-
-// 화면의 "의견과 댓글" 수
-const items = rows.map((row) => ({ ...row, commentCount: row.votesNeither + row.talkCount }));
 ```
 
 댓글 수는 꼭 `db.$count`로 센다. `` sql`(SELECT count(*) ...)` ``로 직접 쓰면 Drizzle이 열 앞의 테이블 이름을 빼서, 오류 없이 틀린 수가 나온다.
 
-### 의견과 댓글
+### 댓글
 
 ```ts
-const opinions = db
+const list = await db
   .select({
-    type: sql<'OPINION' | 'COMMENT'>`'OPINION'`.as('type'),
-    id: votes.id,
-    nickname: users.nickname,
-    choice: sql<'A' | 'B' | 'NEITHER' | null>`${votes.choice}`.as('choice'),
-    body: sql<string>`${votes.opinion}`.as('body'),
-    createdAt: votes.createdAt,
-  })
-  .from(votes)
-  .innerJoin(users, eq(users.id, votes.userId))
-  .where(and(eq(votes.caseId, caseId), eq(votes.choice, 'NEITHER')));
-
-const talks = db
-  .select({
-    type: sql<'OPINION' | 'COMMENT'>`'COMMENT'`.as('type'),
     id: comments.id,
     nickname: users.nickname,
-    choice: sql<'A' | 'B' | 'NEITHER' | null>`${votes.choice}`.as('choice'),
-    body: sql<string>`${comments.body}`.as('body'),
+    choice: votes.choice, // 투표하지 않았으면 null
+    body: comments.body,
     createdAt: comments.createdAt,
   })
   .from(comments)
   .innerJoin(users, eq(users.id, comments.userId))
   .leftJoin(votes, and(eq(votes.caseId, comments.caseId), eq(votes.userId, comments.userId)))
-  .where(eq(comments.caseId, caseId));
-
-const list = await unionAll(opinions, talks).orderBy(sql`created_at DESC`);
+  .where(eq(comments.caseId, caseId))
+  .orderBy(desc(comments.createdAt), desc(comments.id));
 ```
