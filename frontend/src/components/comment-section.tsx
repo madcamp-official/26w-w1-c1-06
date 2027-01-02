@@ -100,7 +100,7 @@ function CommentThread({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className="border-b-2 border-ink py-4">
+    <li className="py-4">
       <CommentContent comment={root} />
       <button
         type="button"
@@ -112,7 +112,7 @@ function CommentThread({
       </button>
       {(open || replies.length > 0) && (
         <div className="ml-2 border-l-2 border-ink pl-3 sm:ml-6 sm:pl-5">
-          <ul className="divide-y divide-line">
+          <ul>
             {replies.map((reply) => (
               <li key={reply.id} className="py-3">
                 <CommentContent comment={reply} />
@@ -134,7 +134,7 @@ function CommentThread({
 
 export function CommentItem({ comment }: { comment: CommentText }) {
   return (
-    <li className="border-b-2 border-ink py-4">
+    <li className="py-4">
       <CommentContent comment={comment} />
     </li>
   );
