@@ -15,6 +15,7 @@ import {
   type CaseCard,
   type CaseListFilter,
 } from "@/lib/types";
+import { getRefetchInterval } from "@/lib/trial";
 import { useNow } from "@/lib/use-now";
 
 const statusOptions: { value: CaseListFilter["status"]; label: string }[] = [
@@ -36,7 +37,6 @@ const sortOptions: { value: CaseListFilter["sort"]; label: string }[] = [
 // 고른 조건은 주소에 적어 둡니다. 예: /concerns?status=closed&category=WORK&sort=latest
 // 그래서 상세를 보고 돌아와도 그대로입니다.
 export function ConcernListPage() {
-  const now = useNow();
   const [searchParams, setSearchParams] = useSearchParams();
   const filter: CaseListFilter = {
     status: searchParams.get("status") === "closed" ? "closed" : "open",
@@ -52,7 +52,15 @@ export function ConcernListPage() {
     initialPageParam: 1,
     getNextPageParam: (lastPage, pages) =>
       lastPage.hasMore ? pages.length + 1 : undefined,
+    refetchInterval: ({ state }) =>
+      getRefetchInterval(state.data?.pages.flatMap((page) => page.items) ?? []),
+    // 상세를 오래 읽고 돌아와도 더 본 고민이 남아 있게 30분 동안 기억합니다.
+    gcTime: 30 * 60_000,
   });
+  const concerns = removeRepeated(
+    query.data?.pages.flatMap((page) => page.items) ?? [],
+  );
+  const now = useNow(concerns);
 
   function select(name: keyof CaseListFilter, value: string) {
     const next = new URLSearchParams(searchParams);
@@ -86,9 +94,7 @@ export function ConcernListPage() {
 
       {query.data ? (
         <ConcernCardGrid
-          concerns={removeRepeated(
-            query.data.pages.flatMap((page) => page.items),
-          )}
+          concerns={concerns}
           now={now}
           showResult
           emptyText={

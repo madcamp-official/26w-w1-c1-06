@@ -1,4 +1,4 @@
-import { getStatusText } from "@/lib/trial";
+import { getStatusText, isClosing } from "@/lib/trial";
 import type { CaseCard } from "@/lib/types";
 import { ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
@@ -12,7 +12,7 @@ export function TodayConcern({
   concern: CaseCard;
   now: number;
 }) {
-  const isOpen = concern.status === "OPEN";
+  const isOpen = concern.status === "OPEN" && !isClosing(concern, now);
 
   return (
     <Court>

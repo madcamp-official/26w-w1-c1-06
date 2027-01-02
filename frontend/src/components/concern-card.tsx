@@ -1,10 +1,13 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { categoryColors } from "@/lib/category-colors";
 import { getStatusText, toPercents } from "@/lib/trial";
 import { categoryLabels, type CaseCard } from "@/lib/types";
 import { Chip } from "./chip";
 import { VoteBar } from "./jury-bar";
 import { SmallStamp } from "./stamp";
+
+// 상세 화면의 "고민 목록"이 보던 목록으로 돌아가도록 링크에 함께 넘깁니다.
+export type ListState = { listPath: string };
 
 // 고민 하나를 보여 주는 서류철 모양 카드입니다. 누르면 상세 화면으로 갑니다.
 // rank: 오른쪽 위에 순위를 크게 보여 줍니다. (홈의 TOP 3)
@@ -21,10 +24,14 @@ export function ConcernCard({
   showResult?: boolean;
 }) {
   const { status, votes, voteCount } = concern;
+  const { pathname, search } = useLocation();
+  const listState: ListState | undefined =
+    pathname === "/concerns" ? { listPath: pathname + search } : undefined;
 
   return (
     <Link
       to={`/concerns/${concern.id}`}
+      state={listState}
       className="group relative flex h-full flex-col"
     >
       <span

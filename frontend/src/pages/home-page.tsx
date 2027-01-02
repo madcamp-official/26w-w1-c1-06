@@ -5,16 +5,30 @@ import { PageStatus } from "@/components/page-status";
 import { RankingRow } from "@/components/ranking-row";
 import { TodayConcern } from "@/components/today-concern";
 import { getTodayCase, getTop10 } from "@/lib/api";
+import { getRefetchInterval } from "@/lib/trial";
 import { useNow } from "@/lib/use-now";
+
+// 홈을 켜 두어도 순위와 0시에 바뀌는 오늘의 고민이 맞도록 1분마다 다시 불러옵니다.
+const MINUTE = 60_000;
 
 // 홈 화면 (주소: /)
 export function HomePage() {
-  const now = useNow();
   const today = useQuery({
     queryKey: ["cases", "today"],
     queryFn: getTodayCase,
+    refetchInterval: ({ state }) =>
+      getRefetchInterval(state.data?.item ? [state.data.item] : [], MINUTE),
   });
-  const top10 = useQuery({ queryKey: ["cases", "top10"], queryFn: getTop10 });
+  const top10 = useQuery({
+    queryKey: ["cases", "top10"],
+    queryFn: getTop10,
+    refetchInterval: ({ state }) =>
+      getRefetchInterval(state.data?.items ?? [], MINUTE),
+  });
+  const now = useNow([
+    ...(today.data?.item ? [today.data.item] : []),
+    ...(top10.data?.items ?? []),
+  ]);
   if (!today.data || !top10.data) return <PageStatus queries={[today, top10]} />;
 
   const { items } = top10.data;

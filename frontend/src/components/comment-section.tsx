@@ -99,7 +99,7 @@ const previewComments: CommentText[] = [
 ];
 
 function LockedComments({ concern }: { concern: CaseDetail }) {
-  const now = useNow();
+  const now = useNow([concern]);
   const hasComments = concern.commentCount > 0;
   const message = isClosing(concern, now) ? (
     <p className="font-bold">잠시 뒤에 비율과 댓글이 열려요.</p>
@@ -149,6 +149,8 @@ function CommentForm({ concernId }: { concernId: number }) {
     mutationFn: (body: string) => addComment(concernId, body),
     onSuccess: async (_, submitted) => {
       setText((current) => current.trim() === submitted ? "" : current);
+      // 홈과 목록 카드의 댓글 수도 다음에 볼 때 새로 받습니다.
+      void queryClient.invalidateQueries({ queryKey: ["cases"] });
       await queryClient.invalidateQueries({ queryKey: ["case", concernId] });
     },
   });
