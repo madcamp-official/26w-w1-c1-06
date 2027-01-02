@@ -10,7 +10,7 @@ import { assignCase, assignmentHistory } from "@/lib/random-case";
 import { categories, categoryLabels } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
 
-const MIN_ROLL_MS = 1200;
+const MIN_ROLL_MS = 1900;
 const ASSIGNED_DISPLAY_MS = 1000;
 
 export function RandomCasePage() {
@@ -84,7 +84,7 @@ function Assignment({ userId }: { userId: number }) {
             </div>
           ) : (
             <>
-              <span aria-hidden className="text-7xl sm:text-8xl motion-safe:animate-[spin_800ms_linear_infinite]">🎲</span>
+              <RollingDice />
               <h1 className="font-title text-2xl">사건을 배정하고 있어요</h1>
             </>
           )}
@@ -103,5 +103,25 @@ function Assignment({ userId }: { userId: number }) {
       )}
       <ButtonLink to={state?.listPath ?? "/concerns"} variant="light">고민 목록으로</ButtonLink>
     </div>
+  );
+}
+
+// 각 숫자는 실제 주사위처럼 마주 보는 면의 합이 7입니다.
+const dicePips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+
+function RollingDice() {
+  return (
+    <span aria-hidden="true" className="dice-scene">
+      <span className="dice-shadow" />
+      <span className="dice-cube">
+        {dicePips.map((pips, face) => (
+          <span key={face} className="dice-face">
+            {pips.map((pip) => (
+              <span key={pip} className="dice-pip" style={{ gridArea: `${Math.ceil(pip / 3)} / ${(pip - 1) % 3 + 1}` }} />
+            ))}
+          </span>
+        ))}
+      </span>
+    </span>
   );
 }
