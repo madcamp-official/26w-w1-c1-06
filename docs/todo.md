@@ -13,15 +13,15 @@
 
 일정이 밀리면 내 활동(F-11)과 6장을 뒤로 미룬다.
 
-## 1. 백엔드: 남은 API 2개
+## 1. 백엔드: API (모두 완료)
 
-주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개 중 16개를 만들었다.
+주소와 응답은 [api-spec.md](api-spec.md)에 있다. 18개를 모두 만들었다.
 
 - [x] `GET /api/cases/{caseId}/comments` 댓글 보기
 - [x] `POST /api/cases/{caseId}/comments` 댓글 쓰기. 글쓴이는 마감 전에도 쓸 수 있다
 - [x] 글쓴이가 쓴 댓글인지 알려 주기 (`isAuthor`)
-- [ ] `GET /api/cases/top10` 고민 TOP 10
-- [ ] `GET /api/cases/today` 오늘의 고민
+- [x] `GET /api/cases/top10` 고민 TOP 10
+- [x] `GET /api/cases/today` 오늘의 고민
 - [x] `DELETE /api/cases/{caseId}` 고민 삭제
 - [x] `GET /api/me/cases` 내가 쓴 고민
 - [x] `GET /api/me/votes` 투표한 고민
@@ -35,7 +35,7 @@ SQL은 [db-schema.md](db-schema.md) 5장, AI 프롬프트는 [ai-spec.md](ai-spe
 - [x] 단독 1위가 없으면 12시간 연장. 0표면 한 번만, 동점이면 공개하고 72시간이 될 때까지
 - [x] 단독 1위면 판결 완료, 더 연장할 수 없으면 판결 불가
 - [x] "둘 다 아니다"가 이기면 AI가 그 의견을 모아 새 판결 한 줄 쓰기 (AI-4)
-- [ ] 매일 0시에 오늘의 고민 뽑기
+- [x] 매일 0시에 오늘의 고민 뽑기
 
 ## 3. 프론트엔드: 바뀐 규칙 반영
 
