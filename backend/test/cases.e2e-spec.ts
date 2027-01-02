@@ -212,6 +212,11 @@ describe('고민 조회, 투표, 삭제 (e2e)', () => {
   });
 
   describe('홈', () => {
+    it('오늘의 고민은 로그인하지 않아도 볼 수 있다', async () => {
+      const res = await get('/today').expect(200);
+      expect(res.body).toHaveProperty('item');
+    });
+
     it('TOP 10은 재판 중인 고민을 투표수 순으로, 같으면 최근에 공개한 순으로 10개 보낸다', async () => {
       const ids: number[] = [];
       for (let i = 1; i <= 9; i++) {

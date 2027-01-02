@@ -1,9 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { and, desc, eq, lte, not, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, lte, not, notExists, sql } from 'drizzle-orm';
 import { AiService } from '../ai/ai.service.js';
 import { DbService } from '../db/db.service.js';
 import { cases, votes } from '../db/schema.js';
+import { koreanToday } from './korean-today.js';
 
 type Case = typeof cases.$inferSelect;
 
@@ -25,7 +26,7 @@ const lastClosesAt = sql`${cases.createdAt} + interval '72 hours'`;
 const canExtend = sql`(NOT ${hasWinner} AND ${lastClosesAt} > now()
   AND (${cases.voteCount} > 0 OR NOT ${cases.extended}))`;
 
-// 시간이 다 된 재판을 끝냅니다.
+// 시간이 다 된 재판을 끝내고, 오늘의 고민을 뽑습니다.
 @Injectable()
 export class ClosingService {
   private readonly logger = new Logger(ClosingService.name);
@@ -39,7 +40,9 @@ export class ClosingService {
   @Cron(CronExpression.EVERY_MINUTE)
   async run() {
     await this.extend();
-    for (const closed of await this.close()) {
+    const closedCases = await this.close();
+    await this.pickToday();
+    for (const closed of closedCases) {
       if (closed.result === 'NEITHER') await this.writeDecision(closed);
     }
   }
@@ -68,6 +71,26 @@ export class ClosingService {
       })
       .where(and(isExpired, not(canExtend)))
       .returning();
+  }
+
+  // 오늘의 고민이 아직 없으면 재판 중인 고민 중 투표수 1위를 뽑습니다.
+  // 0시가 지나거나 뽑힌 고민이 삭제되면 다음 실행 때 새로 뽑습니다.
+  private async pickToday() {
+    const { db } = this.dbService;
+    const first = db
+      .select({ id: cases.id })
+      .from(cases)
+      .where(and(eq(cases.status, 'OPEN'), gt(cases.closesAt, sql`now()`)))
+      .orderBy(desc(cases.voteCount), desc(cases.createdAt), desc(cases.id))
+      .limit(1);
+    const picked = db
+      .select({ id: cases.id })
+      .from(cases)
+      .where(eq(cases.featuredOn, koreanToday));
+    await db
+      .update(cases)
+      .set({ featuredOn: koreanToday })
+      .where(and(eq(cases.id, first), notExists(picked)));
   }
 
   // "둘 다 아니다"가 이기면 AI가 의견을 모아 새 판결을 씁니다. 실패하면 "둘 다 아니다"로 남습니다.

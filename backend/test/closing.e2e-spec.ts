@@ -3,7 +3,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { eq, like } from 'drizzle-orm';
 import { GeminiService } from '../src/ai/gemini.service.js';
 import { AppModule } from '../src/app.module.js';
+import { CasesService } from '../src/cases/cases.service.js';
 import { ClosingService } from '../src/cases/closing.service.js';
+import { koreanToday } from '../src/cases/korean-today.js';
 import { ApiError } from '../src/common/api-error.js';
 import { DbService } from '../src/db/db.service.js';
 import { cases, users, votes } from '../src/db/schema.js';
@@ -11,7 +13,7 @@ import { cases, users, votes } from '../src/db/schema.js';
 const HOUR = 60 * 60 * 1000;
 
 // Gemini 대신 가짜 응답을 씁니다. 실제 DB가 켜져 있어야 통과합니다.
-describe('마감 처리 (e2e)', () => {
+describe('마감 처리와 오늘의 고민 (e2e)', () => {
   let app: INestApplicationContext & TestingModule;
   let db: DbService['db'];
   let closing: ClosingService;
@@ -160,9 +162,15 @@ describe('마감 처리 (e2e)', () => {
       result: 'B',
       decision: '예전 결정',
     });
-    const before = [await find(open), await find(closed)];
+    // 오늘의 고민으로 뽑힐 수는 있으므로 뽑힌 날짜는 비교하지 않습니다.
+    const findBoth = async () =>
+      [await find(open), await find(closed)].map((found) => ({
+        ...found,
+        featuredOn: null,
+      }));
+    const before = await findBoth();
     await closing.run();
-    expect([await find(open), await find(closed)]).toEqual(before);
+    expect(await findBoth()).toEqual(before);
   });
 
   describe('"둘 다 아니다"가 이기면', () => {
@@ -218,6 +226,90 @@ describe('마감 처리 (e2e)', () => {
       expect(new Set(found.map(({ decision }) => decision))).toEqual(
         new Set(['둘 다 아니다', '새 판결']),
       );
+    });
+  });
+
+  describe('오늘의 고민', () => {
+    // DB에 이미 있는 고민보다 표가 많아야 1위가 됩니다.
+    const MANY = 1_000_000;
+    const closesAt = new Date(Date.now() + 10 * HOUR);
+    const isToday = eq(cases.featuredOn, koreanToday);
+    let original: { id: number }[];
+
+    const getToday = async () =>
+      (await app.get(CasesService).getToday(null)).item;
+
+    // DB에 있던 오늘의 고민은 잠시 비웠다가 되돌립니다.
+    beforeEach(async () => {
+      original = await db
+        .update(cases)
+        .set({ featuredOn: null })
+        .where(isToday)
+        .returning({ id: cases.id });
+    });
+
+    afterEach(async () => {
+      await db.update(cases).set({ featuredOn: null }).where(isToday);
+      for (const { id } of original) {
+        await db
+          .update(cases)
+          .set({ featuredOn: koreanToday })
+          .where(eq(cases.id, id));
+      }
+    });
+
+    it('재판 중인 고민 중 투표수 1위를 뽑고, 순위가 바뀌거나 마감돼도 그대로 둔다', async () => {
+      await createCase({ closesAt, votesA: MANY });
+      const id = await createCase({ closesAt, votesA: MANY + 1 });
+      await createCase({
+        votesA: MANY + 9,
+        status: 'CLOSED',
+        result: 'A',
+        decision: '말한다',
+      });
+      await createCase({ votesA: MANY + 9 }); // 지금 마감되는 고민
+      expect(await getToday()).toBeNull();
+
+      await closing.run();
+      expect(await getToday()).toMatchObject({ id, status: 'OPEN' });
+
+      await createCase({ closesAt, votesA: MANY + 5 });
+      await closing.run();
+      expect(await getToday()).toMatchObject({ id });
+
+      await db
+        .update(cases)
+        .set({ closesAt: new Date(Date.now() - 1000) })
+        .where(eq(cases.id, id));
+      await closing.run();
+      expect(await getToday()).toMatchObject({
+        id,
+        status: 'CLOSED',
+        decision: '말한다',
+      });
+    });
+
+    it('뽑힌 고민이 삭제되면 새로 뽑는다', async () => {
+      const second = await createCase({ closesAt, votesA: MANY });
+      const first = await createCase({ closesAt, votesA: MANY + 1 });
+      await closing.run();
+      expect(await getToday()).toMatchObject({ id: first });
+
+      await app.get(CasesService).delete(userId, first);
+      expect(await getToday()).toBeNull();
+      await closing.run();
+      expect(await getToday()).toMatchObject({ id: second });
+    });
+
+    it('날짜가 바뀌면 새로 뽑고, 예전에 뽑힌 고민도 다시 뽑을 수 있다', async () => {
+      const id = await createCase({
+        closesAt,
+        votesA: MANY,
+        featuredOn: '2000-01-01',
+      });
+      expect(await getToday()).toBeNull();
+      await closing.run();
+      expect(await getToday()).toMatchObject({ id });
     });
   });
 
