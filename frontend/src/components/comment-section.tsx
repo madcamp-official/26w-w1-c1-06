@@ -147,8 +147,8 @@ function CommentForm({ concernId }: { concernId: number }) {
   const [text, setText] = useState("");
   const save = useMutation({
     mutationFn: (body: string) => addComment(concernId, body),
-    onSuccess: async () => {
-      setText("");
+    onSuccess: async (_, submitted) => {
+      setText((current) => current.trim() === submitted ? "" : current);
       await queryClient.invalidateQueries({ queryKey: ["case", concernId] });
     },
   });
@@ -172,7 +172,7 @@ function CommentForm({ concernId }: { concernId: number }) {
       />
       <Button
         type="submit"
-        disabled={save.isPending}
+        disabled={save.isPending || text.trim() === ""}
         className="my-[18px] w-[140px]"
       >
         {save.isPending ? "남기는 중" : "댓글 남기기"}
