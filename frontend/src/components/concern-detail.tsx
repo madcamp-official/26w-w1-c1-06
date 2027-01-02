@@ -11,6 +11,7 @@ import {
 import { showToast } from "@/lib/toast";
 import { getRefetchInterval, isClosing, toCaseNumber, voteKeys } from "@/lib/trial";
 import type { CaseDetail } from "@/lib/types";
+import { useUser } from "@/lib/use-user";
 import { useNow } from "@/lib/use-now";
 import { Button, ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
@@ -29,29 +30,36 @@ export function ConcernDetail({ id }: { id: number }) {
   const query = useQuery({
     queryKey: ["case", id],
     queryFn: () => getCase(id),
-    refetchInterval: ({ state }) =>
-      getRefetchInterval(state.data ? [state.data] : []),
+    refetchInterval: ({ state }) => {
+      const item = state.data;
+      // 판결이 먼저 공개되고 AI가 뒤이어 새 문장을 저장합니다.
+      if (item?.result === "NEITHER" && item.decision === "둘 다 아니다" &&
+          Date.now() < Date.parse(item.closesAt) + 180_000) return 10_000;
+      return getRefetchInterval(item ? [item] : []);
+    },
   });
   const concern = query.data;
   const now = useNow(concern && [concern]);
+  const user = useUser();
   const comments = useQuery({
-    queryKey: ["case", id, "comments"],
+    queryKey: ["case", id, "comments", user.data?.user?.id],
     queryFn: () => getComments(id),
-    enabled: readyFeatures.comments && Boolean(concern?.viewer.canSeeResult),
+    enabled: Boolean(user.data?.user && concern?.viewer.canSeeResult),
   });
 
   // 보는 사이에 재판이 끝나거나 연장되면 댓글과 목록도 새로 받습니다.
   const closesAt = concern?.closesAt;
   const status = concern?.status;
-  const previous = useRef({ closesAt, status });
+  const decision = concern?.decision;
+  const previous = useRef({ closesAt, status, decision });
   useEffect(() => {
     const before = previous.current;
-    previous.current = { closesAt, status };
+    previous.current = { closesAt, status, decision };
     if (!before.status) return;
-    if (before.status === status && before.closesAt === closesAt) return;
+    if (before.status === status && before.closesAt === closesAt && before.decision === decision) return;
     void queryClient.invalidateQueries({ queryKey: ["case", id, "comments"] });
     void queryClient.invalidateQueries({ queryKey: ["cases"] });
-  }, [queryClient, id, closesAt, status]);
+  }, [queryClient, id, closesAt, status, decision]);
 
   if (isNotFound(query.error)) return <ConcernNotFound />;
   if (!concern) return <PageStatus queries={[query]} />;

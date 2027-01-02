@@ -36,7 +36,7 @@ export function getRefetchInterval(
   return trials.some((trial) => isClosing(trial, now)) ? 10_000 : otherwise;
 }
 
-// 아직 한 표도 없어서 24시간을 연장한 재판입니다.
+// 아직 한 표도 없어서 12시간을 연장한 재판입니다.
 export function isWaiting(trial: Trial): boolean {
   return trial.status === "OPEN" && trial.extended && trial.voteCount === 0;
 }
@@ -44,10 +44,10 @@ export function isWaiting(trial: Trial): boolean {
 // 남은 시간 자리에 쓰는 글자입니다.
 export function getStatusText(trial: Trial, now: number): string {
   if (trial.status === "CLOSED") return "판결 완료";
-  if (trial.status === "DEFERRED") return "판결 유예";
+  if (trial.status === "DEFERRED") return "판결 불가";
   if (isClosing(trial, now)) return "결과를 정리하고 있어요";
-  if (isWaiting(trial)) return "24시간 연장";
-  return formatTimeLeft(trial.closesAt, now);
+  const remaining = formatTimeLeft(trial.closesAt, now);
+  return trial.extended ? `연장 중 · ${remaining}` : remaining;
 }
 
 // 마감 시각을 "13시간 남음" 같은 글자로 바꿉니다.

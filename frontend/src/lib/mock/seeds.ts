@@ -36,7 +36,7 @@ export const seeds: Seed[] = [
     verdictB: "사흘이나 못 할 만큼 바쁜 일이 있었을지도 몰라요. 먼저 도와주고 이유를 물어보세요.",
     authorNickname: "익명의 고슴도치",
     votes: { a: 0, b: 0, neither: 0 },
-    hoursLeft: 18,
+    hoursLeft: 8,
     extended: true,
     commentCount: 0,
     comments: [],
@@ -72,6 +72,7 @@ export const seeds: Seed[] = [
     authorNickname: "익명의 토끼",
     votes: { a: 64, b: 38, neither: 11 },
     hoursLeft: 5,
+    extended: true,
     myChoice: "B",
     commentCount: 38,
     comments: [
@@ -227,7 +228,7 @@ export const seeds: Seed[] = [
     verdictB: "선물은 마음이에요. 켜지 않아도 마음은 이미 받았어요.",
     authorNickname: MY_NICKNAME,
     votes: { a: 0, b: 0, neither: 0 },
-    hoursLeft: 14,
+    hoursLeft: 6,
     extended: true,
     isMine: true,
     commentCount: 0,
@@ -301,6 +302,7 @@ export const seeds: Seed[] = [
     authorNickname: "익명의 펭귄",
     votes: { a: 9, b: 9, neither: 3 },
     hoursLeft: -30,
+    extended: true,
     commentCount: 5,
     comments: [
       ["A", "익명의 토끼", "공평한 게 제일 뒷말이 없어요."],

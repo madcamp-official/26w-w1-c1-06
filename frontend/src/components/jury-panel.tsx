@@ -26,7 +26,7 @@ export function JuryPanel({
     return (
       <NoticeCard
         title="배심원이 오지 않았어요"
-        description="24시간을 더 기다렸지만 투표가 없어 판결을 유예했어요."
+        description="12시간 더 기다렸지만 참여한 배심원이 없어 판결하지 못했어요."
       >
         <SuspendedStamp />
       </NoticeCard>
@@ -36,8 +36,8 @@ export function JuryPanel({
     return (
       <div className="flex flex-col gap-6">
         <NoticeCard
-          title="표가 똑같이 갈렸어요"
-          description="가장 많은 표를 받은 선택이 둘 이상이라 판결을 유예했어요."
+          title="끝까지 의견이 팽팽했어요"
+          description="72시간이 지나도 공동 1위라 판결하지 못했어요."
         >
           <SuspendedStamp />
         </NoticeCard>
@@ -55,7 +55,7 @@ export function JuryPanel({
     return (
       <PanelCard concern={concern} now={now}>
         <p className="leading-[27px] text-ink-soft">
-          투표가 끝났어요. 마감 처리가 끝나면 결과가 열려요.
+          투표 시간이 지났어요. 판결 또는 연장 여부를 확인하고 있어요.
         </p>
       </PanelCard>
     );
@@ -63,13 +63,13 @@ export function JuryPanel({
 
   // 3. 아직 한 표도 없어서 연장된 재판
   if (isWaiting(concern) && !isVoting) {
-    const reason = "첫 24시간 동안 투표가 없어서 24시간 더 열어 뒀어요.";
+    const reason = "첫 24시간 동안 투표가 없어서 12시간 더 열어 뒀어요.";
     return (
       <NoticeCard
-        chip="24시간 연장"
+        chip={getStatusText(concern, now)}
         title="아직 배심원이 없어요"
         description={
-          viewer.isAuthor ? reason : `${reason} 첫 배심원이 되어 주세요.`
+          viewer.isAuthor ? `${reason} 내 고민에는 투표할 수 없어요.` : `${reason} 첫 배심원이 되어 주세요.`
         }
       >
         {!viewer.isAuthor && (
@@ -164,6 +164,11 @@ function PanelCard({
           {isOpen ? getStatusText(concern, now) : "마감"}
         </span>
       </div>
+      {isOpen && concern.extended && concern.voteCount > 0 && !isClosing(concern, now) && (
+        <p className="text-sm leading-6 text-ink-soft">
+          연장 시간이 끝나면 다시 집계해요. 동점이면 공개 후 최대 72시간까지 연장돼요.
+        </p>
+      )}
       {children}
     </section>
   );
@@ -172,7 +177,7 @@ function PanelCard({
 function SuspendedStamp() {
   return (
     <div className="flex justify-center py-6">
-      <Stamp>판결유예</Stamp>
+      <Stamp>판결불가</Stamp>
     </div>
   );
 }

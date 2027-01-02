@@ -25,6 +25,7 @@ const readyApis = [
   /^GET \/api\/cases(?:\?.*)?$/,
   /^GET \/api\/cases\/\d+$/,
   /^POST \/api\/cases\/\d+\/votes$/,
+  /^(?:GET|POST) \/api\/cases\/\d+\/comments$/,
 ];
 
 const isReady = (method: string, path: string) =>
@@ -32,9 +33,6 @@ const isReady = (method: string, path: string) =>
 
 // 아직 백엔드에 없을 수 있는 기능입니다. readyApis에 더하면 화면이 저절로 열립니다.
 export const readyFeatures = {
-  comments:
-    isReady("GET", "/api/cases/1/comments") &&
-    isReady("POST", "/api/cases/1/comments"),
   deleteCase: isReady("DELETE", "/api/cases/1"),
   myCases: isReady("GET", "/api/me/cases") && isReady("GET", "/api/me/votes"),
 };
