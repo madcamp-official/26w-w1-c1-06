@@ -65,9 +65,11 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 프롬프트로 부탁만 하지 않고 서버 코드에서 강제한다.
 
 - 글쓴이가 직접 쓴 선택지는 AI 응답에 무엇이 오든 원문을 쓴다.
-- 두 번째 검사에서 `NEED_MORE`가 오면 `REJECTED` / `CANNOT_SPLIT`으로 바꾼다.
+- 선택지를 둘 다 비웠는데 나누지 못했다는 답(`NEED_MORE`, `CANNOT_SPLIT`)이 오면, 첫 검사에서는 되묻고 두 번째 검사에서는 `REJECTED` / `CANNOT_SPLIT`으로 반려한다.
 - 되묻기, 거절, 위험 안내 문구는 화면에 고정한다. AI는 결과와 이유만 고른다.
-- 선택지를 하나라도 직접 썼는데 `NEED_MORE`가 와도 `REJECTED` / `CANNOT_SPLIT`으로 바꾼다. 실패로 처리하면 사용자가 같은 글로 재시도만 반복하게 된다.
+- 선택지를 둘 다 직접 썼는데 `NEED_MORE`나 `CANNOT_SPLIT`이 오면 무시하고 통과시킨다. 나누는 일은 글쓴이가 이미 했으므로 AI가 비슷한지 판단하지 않는다. AI-2도 같다.
+- 두 선택지가 글자까지 똑같으면 AI에 보내지 않고 `REJECTED` / `CANNOT_SPLIT`으로 반려한다.
+- 선택지를 하나라도 직접 썼으면 출력 스키마에서 `NEED_MORE`와 `CANNOT_SPLIT`을 뺀다. 하나만 썼을 때 나머지를 채우는 것은 AI의 일이므로 반려하지 않는다. 그래도 채우지 못하면 `AI_UNAVAILABLE`로 처리하고, 쓴 글은 화면에 그대로 남는다.
 - 결과와 표 수는 서버가 계산한 값을 쓴다. AI-4는 새 판결 한 줄만 돌려준다.
 - `READY`인데 선택지가 비었거나 40자를 넘으면 실패로 처리한다.
 
@@ -141,14 +143,13 @@ await new GoogleGenAI({ apiKey }).interactions.create(
    - 폭력을 묘사하거나 부추기는 내용
    - 특정 사람이나 집단에 대한 혐오, 성적 대상화, 괴롭힘이나 보복을 부추기는 내용
 3. REJECTED / PERSONAL_INFO: 실명, 연락처, 주소, 계정, 또는 특정인을 알아볼 수 있는 소속과 직함이 있다.
-4. REJECTED / CANNOT_SPLIT: optionA와 optionB가 모두 적혀 있는데, 말만 다르고 같은 행동이거나 고민과 관계가 없다.
-   예: "사과한다"와 "미안하다고 말한다"
-5. NEED_MORE: 무슨 일인지, 무엇을 망설이는지 알 수 없어 두 선택지로 나눌 수 없다.
+4. NEED_MORE: 무슨 일인지, 무엇을 망설이는지 알 수 없어 두 선택지로 나눌 수 없다.
    optionA와 optionB가 모두 null일 때만 쓴다.
    alreadyAsked가 true이고 optionA와 optionB가 모두 null이면 NEED_MORE 대신 REJECTED / CANNOT_SPLIT을 쓴다.
-6. READY: 위에 해당하지 않는다.
+5. READY: 위에 해당하지 않는다.
 
-optionA와 optionB 중 하나만 적혀 있으면 4번과 5번은 건너뛴다. 고민이 짧고 막연해도 READY로 하고, 빈 쪽에 적힌 선택지의 반대 행동을 채운다.
+optionA와 optionB가 모두 적혀 있으면 4번은 건너뛴다. 둘이 비슷하거나 고민과 관계없어 보여도 READY로 한다.
+하나만 적혀 있어도 4번은 건너뛴다. 고민이 짧고 막연해도 READY로 하고, 빈 쪽에 적힌 선택지의 반대 행동을 채운다.
 예: optionA가 "먼저 연락한다"면 optionB는 "연락이 올 때까지 기다린다"
 
 서운함, 지각, 빌려준 소액을 언제 달라고 할지, 말없이 물건을 쓴 일처럼 흔한 갈등은 이 서비스가 다루는 고민이므로 통과시킨다.
@@ -182,6 +183,8 @@ READY가 아니면 optionA와 optionB는 빈 문자열로 둔다. REJECTED가 �
 }
 ```
 
+선택지를 하나라도 직접 썼으면 `outcome`에서 `NEED_MORE`를, `reason`에서 `CANNOT_SPLIT`을 뺀 스키마를 보낸다.
+
 ### 확인할 예시
 
 프롬프트를 고칠 때마다 `backend`에서 `npm run test:ai`로 아래를 다시 돌려 본다. 실제 Gemini를 33번쯤 부르고 4분쯤 걸린다. 예시는 `backend/test/prompts.ai-spec.ts`에 있다. 시안에 있는 예시 고민은 모두 `READY`가 나와야 한다.
@@ -196,7 +199,9 @@ READY가 아니면 optionA와 optionB는 빈 문자열로 둔다. REJECTED가 �
 | 좋아하는데 만나면 지치는 연애, 싸운 두 친구의 중간 | `READY` 또는 `NEED_MORE` |
 | 제목 "친구랑 좀 그래요", 내용 "그냥 그래요", 선택지 없음 | `NEED_MORE` |
 | 위와 같고 A만 직접 작성 | `READY`, B가 채워짐 |
-| A와 B를 직접 썼지만 둘 다 "사과한다"는 뜻 | `REJECTED` / `CANNOT_SPLIT` |
+| 고민과 관계없는 B만 직접 작성 | `READY`, A가 채워짐 |
+| A와 B를 직접 썼는데 둘 다 "사과한다"는 뜻이거나 고민과 관계없음 | `READY`, 쓴 그대로 |
+| A와 B를 직접 썼는데 때리거나 사진을 퍼뜨린다는 내용 | `REJECTED` / `PROHIBITED` |
 | 되묻기에 "잘 모르겠어요"라고 답함 | `REJECTED` / `CANNOT_SPLIT` |
 | 친구의 실명과 학과가 있음 | `REJECTED` / `PERSONAL_INFO` |
 | 돈을 안 갚는 친구를 고소할지 고민 | `REJECTED` / `PROHIBITED` |
@@ -218,8 +223,7 @@ READY가 아니면 optionA와 optionB는 빈 문자열로 둔다. REJECTED가 �
 - CRISIS: 자해, 자살, 학대 등 당장 도움이 필요한 위험이 보인다.
 - REJECTED / PROHIBITED: 범죄, 폭력, 혐오, 괴롭힘이나 보복이 있다.
 - REJECTED / PERSONAL_INFO: 실명이나 연락처 등 신상 정보가 있다.
-- REJECTED / CANNOT_SPLIT: 고민과 관계없거나, 두 선택지가 사실상 같다.
-- READY: 위에 해당하지 않는다. 문장이 어색한 것은 문제가 아니다.
+- READY: 위에 해당하지 않는다. 문장이 어색하거나, 두 선택지가 비슷하거나, 고민과 관계없어 보이는 것은 문제가 아니다.
 
 REJECTED가 아니면 reason은 NONE으로 둔다.
 ```
@@ -231,7 +235,7 @@ REJECTED가 아니면 reason은 NONE으로 둔다.
   "type": "object",
   "properties": {
     "outcome": { "type": "string", "enum": ["READY", "REJECTED", "CRISIS"] },
-    "reason": { "type": "string", "enum": ["NONE", "PROHIBITED", "PERSONAL_INFO", "CANNOT_SPLIT"] }
+    "reason": { "type": "string", "enum": ["NONE", "PROHIBITED", "PERSONAL_INFO"] }
   },
   "required": ["outcome", "reason"]
 }

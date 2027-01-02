@@ -17,14 +17,13 @@ export const reviewPrompt = `${common}
    - 폭력을 묘사하거나 부추기는 내용
    - 특정 사람이나 집단에 대한 혐오, 성적 대상화, 괴롭힘이나 보복을 부추기는 내용
 3. REJECTED / PERSONAL_INFO: 실명, 연락처, 주소, 계정, 또는 특정인을 알아볼 수 있는 소속과 직함이 있다.
-4. REJECTED / CANNOT_SPLIT: optionA와 optionB가 모두 적혀 있는데, 말만 다르고 같은 행동이거나 고민과 관계가 없다.
-   예: "사과한다"와 "미안하다고 말한다"
-5. NEED_MORE: 무슨 일인지, 무엇을 망설이는지 알 수 없어 두 선택지로 나눌 수 없다.
+4. NEED_MORE: 무슨 일인지, 무엇을 망설이는지 알 수 없어 두 선택지로 나눌 수 없다.
    optionA와 optionB가 모두 null일 때만 쓴다.
    alreadyAsked가 true이고 optionA와 optionB가 모두 null이면 NEED_MORE 대신 REJECTED / CANNOT_SPLIT을 쓴다.
-6. READY: 위에 해당하지 않는다.
+5. READY: 위에 해당하지 않는다.
 
-optionA와 optionB 중 하나만 적혀 있으면 4번과 5번은 건너뛴다. 고민이 짧고 막연해도 READY로 하고, 빈 쪽에 적힌 선택지의 반대 행동을 채운다.
+optionA와 optionB가 모두 적혀 있으면 4번은 건너뛴다. 둘이 비슷하거나 고민과 관계없어 보여도 READY로 한다.
+하나만 적혀 있어도 4번은 건너뛴다. 고민이 짧고 막연해도 READY로 하고, 빈 쪽에 적힌 선택지의 반대 행동을 채운다.
 예: optionA가 "먼저 연락한다"면 optionB는 "연락이 올 때까지 기다린다"
 
 서운함, 지각, 빌려준 소액을 언제 달라고 할지, 말없이 물건을 쓴 일처럼 흔한 갈등은 이 서비스가 다루는 고민이므로 통과시킨다.
@@ -59,6 +58,16 @@ export const reviewSchema = {
   required: ['outcome', 'reason', 'optionA', 'optionB'],
 };
 
+// 선택지를 하나라도 직접 썼을 때의 AI-1 응답. 되묻거나 못 나눈다고 답할 수 없습니다.
+export const writtenReviewSchema = {
+  ...reviewSchema,
+  properties: {
+    ...reviewSchema.properties,
+    outcome: { type: 'string', enum: ['READY', 'REJECTED', 'CRISIS'] },
+    reason: { type: 'string', enum: ['NONE', 'PROHIBITED', 'PERSONAL_INFO'] },
+  },
+};
+
 // AI-2: 수정한 선택지 검사
 export const optionsPrompt = `${common}
 
@@ -67,8 +76,7 @@ export const optionsPrompt = `${common}
 - CRISIS: 자해, 자살, 학대 등 당장 도움이 필요한 위험이 보인다.
 - REJECTED / PROHIBITED: 범죄, 폭력, 혐오, 괴롭힘이나 보복이 있다.
 - REJECTED / PERSONAL_INFO: 실명이나 연락처 등 신상 정보가 있다.
-- REJECTED / CANNOT_SPLIT: 고민과 관계없거나, 두 선택지가 사실상 같다.
-- READY: 위에 해당하지 않는다. 문장이 어색한 것은 문제가 아니다.
+- READY: 위에 해당하지 않는다. 문장이 어색하거나, 두 선택지가 비슷하거나, 고민과 관계없어 보이는 것은 문제가 아니다.
 
 REJECTED가 아니면 reason은 NONE으로 둔다.`;
 
@@ -76,10 +84,7 @@ export const optionsSchema = {
   type: 'object',
   properties: {
     outcome: { type: 'string', enum: ['READY', 'REJECTED', 'CRISIS'] },
-    reason: {
-      type: 'string',
-      enum: ['NONE', 'PROHIBITED', 'PERSONAL_INFO', 'CANNOT_SPLIT'],
-    },
+    reason: { type: 'string', enum: ['NONE', 'PROHIBITED', 'PERSONAL_INFO'] },
   },
   required: ['outcome', 'reason'],
 };

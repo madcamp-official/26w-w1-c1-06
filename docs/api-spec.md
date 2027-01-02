@@ -138,7 +138,7 @@
 |---|---|---|
 | `PROHIBITED` | 법적·윤리적 문제, 폭력 | 접수 불가, 홈으로 가기 |
 | `PERSONAL_INFO` | 실명, 연락처 등 신상 정보 | 반려, 다시 쓰기 |
-| `CANNOT_SPLIT` | 서로 다른 두 선택으로 나눌 수 없음 | 반려, 다시 쓰기 |
+| `CANNOT_SPLIT` | 되물은 뒤에도 둘로 나눌 수 없음, 또는 직접 쓴 둘이 글자까지 똑같음 | 반려, 다시 쓰기 |
 
 `CANNOT_SPLIT`의 문구는 어느 API의 응답인지로 고른다. `answer`면 "한 번 더 여쭤봤지만 …", 제출(`POST /api/drafts`)이나 `publish`면 "A와 B가 서로 다른 선택으로 나뉘지 않아요. …"이다 ([feature-spec.md](feature-spec.md) F-02).
 
