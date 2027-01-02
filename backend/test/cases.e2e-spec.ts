@@ -217,13 +217,13 @@ describe('고민 조회, 투표, 삭제 (e2e)', () => {
       expect(res.body).toHaveProperty('item');
     });
 
-    it('TOP 10은 재판 중인 고민을 투표수 순으로, 같으면 최근에 공개한 순으로 10개 보낸다', async () => {
+    it('TOP 10은 재판 중인 고민을 투표수 순으로 10개 보낸다', async () => {
       const ids: number[] = [];
       for (let i = 1; i <= 9; i++) {
         ids.unshift(await createCase({ votesA: MANY + i }));
       }
-      const old = await createCase({ votesB: MANY, createdAt: future(1) });
-      const recent = await createCase({ votesB: MANY, createdAt: future(2) });
+      const last = await createCase({ votesB: MANY });
+      const eleventh = await createCase({ votesB: MANY - 1 });
       const closed = await createCase({
         votesA: MANY + 99,
         status: 'CLOSED',
@@ -232,8 +232,8 @@ describe('고민 조회, 투표, 삭제 (e2e)', () => {
       });
 
       const res = await get('/top10', author.cookie).expect(200);
-      expect(getIds(res.body)).toEqual([...ids, recent]);
-      expect(getIds(res.body)).not.toContain(old);
+      expect(getIds(res.body)).toEqual([...ids, last]);
+      expect(getIds(res.body)).not.toContain(eleventh);
       expect(getIds(res.body)).not.toContain(closed);
       expect(res.body.items[0]).toMatchObject({
         voteCount: MANY + 9,
@@ -244,8 +244,40 @@ describe('고민 조회, 투표, 삭제 (e2e)', () => {
 
       // 로그인하지 않아도 볼 수 있습니다.
       const guest = await get('/top10').expect(200);
-      expect(getIds(guest.body)).toEqual([...ids, recent]);
+      expect(getIds(guest.body)).toEqual([...ids, last]);
       expect(guest.body.items[0].isMine).toBe(false);
+    });
+
+    it('TOP 10에서 투표수가 같으면 댓글이 많은 순으로, 그것도 같으면 남은 시간이 적은 순으로 보낸다', async () => {
+      const late = await createCase({ votesA: MANY, closesAt: future(3) });
+      const soon = await createCase({ votesB: MANY, closesAt: future(2) });
+      // 나중에 만들었어도 남은 시간이 많으면 뒤로 갑니다.
+      const latest = await createCase({ votesA: MANY, closesAt: future(4) });
+      const commented = await createCase({ votesA: MANY, closesAt: future(5) });
+      const mostVoted = await createCase({
+        votesA: MANY + 1,
+        closesAt: future(6),
+      });
+      const addComments = (caseId: number, count: number) =>
+        db.insert(comments).values(
+          Array.from({ length: count }, () => ({
+            caseId,
+            userId: juror.id,
+            body: '댓글',
+          })),
+        );
+      await addComments(commented, 2);
+      await addComments(late, 1);
+      await addComments(soon, 1);
+
+      const res = await get('/top10').expect(200);
+      expect(getIds(res.body).slice(0, 5)).toEqual([
+        mostVoted,
+        commented,
+        soon,
+        late,
+        latest,
+      ]);
     });
   });
 

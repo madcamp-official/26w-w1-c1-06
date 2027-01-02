@@ -65,7 +65,8 @@ export class CasesController {
   @Get('top10')
   @ApiOperation({
     summary: '고민 TOP 10',
-    description: '재판 중인 고민을 투표수가 많은 순서로 10개까지 보냅니다.',
+    description:
+      '재판 중인 고민을 투표수가 많은 순서로 10개까지 보냅니다. 투표수가 같으면 댓글이 많은 순서, 그것도 같으면 남은 시간이 적은 순서입니다.',
   })
   @ApiOkResponse({ type: CaseListDto })
   getTop10(@ViewerId() viewerId: number | null): Promise<CaseListDto> {

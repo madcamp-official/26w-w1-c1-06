@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   and,
+  asc,
   desc,
   eq,
   getTableColumns,
@@ -61,10 +62,16 @@ export class CasesService {
   }
 
   // 재판 중인 고민을 투표수가 많은 순서로 10개까지 보냅니다.
+  // 투표수가 같으면 댓글이 많은 순서, 그것도 같으면 남은 시간이 적은 순서입니다.
   async getTop10(viewerId: number | null) {
     const rows = await this.selectCases(viewerId)
       .where(eq(cases.status, 'OPEN'))
-      .orderBy(desc(cases.voteCount), desc(cases.createdAt), desc(cases.id))
+      .orderBy(
+        desc(cases.voteCount),
+        desc(this.countComments()),
+        asc(cases.closesAt),
+        desc(cases.id),
+      )
       .limit(10);
     return { items: rows.map((row) => toCard(row, viewerId)) };
   }
@@ -127,6 +134,10 @@ export class CasesService {
     return rows.map(({ opinion }) => opinion!); // null은 위에서 뺐습니다.
   }
 
+  private countComments() {
+    return this.dbService.db.$count(comments, eq(comments.caseId, cases.id));
+  }
+
   // 고민에 글쓴이 별명, 내 투표, 댓글 수를 붙여서 가져옵니다.
   private selectCases(viewerId: number | null) {
     const { db } = this.dbService;
@@ -135,7 +146,7 @@ export class CasesService {
         ...getTableColumns(cases),
         authorNickname: users.nickname,
         myChoice: votes.choice,
-        commentCount: db.$count(comments, eq(comments.caseId, cases.id)),
+        commentCount: this.countComments(),
       })
       .from(cases)
       .innerJoin(users, eq(users.id, cases.authorId))

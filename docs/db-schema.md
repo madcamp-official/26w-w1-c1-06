@@ -359,7 +359,7 @@ const isToday = eq(cases.featuredOn, sql`(now() AT TIME ZONE 'Asia/Seoul')::date
 
 ### TOP 10과 고민 목록
 
-TOP 10은 열 때마다 계산한다. 고민 목록은 여기에 카테고리와 페이지를 더하고, 상태와 정렬만 아래처럼 바꾼다.
+TOP 10은 열 때마다 계산한다. 투표수가 같으면 댓글이 많은 순서, 그것도 같으면 남은 시간이 적은 순서이다. 고민 목록은 여기에 카테고리와 페이지를 더하고, 상태와 정렬만 아래처럼 바꾼다.
 
 | 상태 | 조건 | 투표수 순 | 최신순 |
 |---|---|---|---|
@@ -367,14 +367,15 @@ TOP 10은 열 때마다 계산한다. 고민 목록은 여기에 카테고리와
 | 끝난 사건 | `status <> 'OPEN'` | `vote_count DESC, closes_at DESC` | `closes_at DESC` |
 
 ```ts
+const commentCount = db.$count(comments, eq(comments.caseId, cases.id));
 const rows = await db
   .select({
     ...getTableColumns(cases),
-    commentCount: db.$count(comments, eq(comments.caseId, cases.id)),
+    commentCount,
   })
   .from(cases)
   .where(eq(cases.status, 'OPEN'))
-  .orderBy(desc(cases.voteCount), desc(cases.createdAt))
+  .orderBy(desc(cases.voteCount), desc(commentCount), asc(cases.closesAt), desc(cases.id))
   .limit(10);
 ```
 
