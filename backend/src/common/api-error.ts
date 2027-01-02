@@ -5,6 +5,7 @@ const errors = {
   VALIDATION_ERROR: [400, '입력한 내용을 확인해 주세요.'],
   LOGIN_REQUIRED: [401, '로그인이 필요해요.'],
   OWN_CASE: [403, '내 고민에는 투표할 수 없어요.'],
+  RESULT_HIDDEN: [403, '투표하면 볼 수 있어요.'],
   NOT_FOUND: [404, '찾을 수 없어요.'],
   DRAFT_STATUS: [409, '지금 단계에서는 할 수 없어요.'],
   ALREADY_VOTED: [409, '이미 투표한 고민이에요.'],
