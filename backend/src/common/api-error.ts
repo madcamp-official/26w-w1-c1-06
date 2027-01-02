@@ -4,8 +4,11 @@ import { HttpException } from '@nestjs/common';
 const errors = {
   VALIDATION_ERROR: [400, '입력한 내용을 확인해 주세요.'],
   LOGIN_REQUIRED: [401, '로그인이 필요해요.'],
+  OWN_CASE: [403, '내 고민에는 투표할 수 없어요.'],
   NOT_FOUND: [404, '찾을 수 없어요.'],
   DRAFT_STATUS: [409, '지금 단계에서는 할 수 없어요.'],
+  ALREADY_VOTED: [409, '이미 투표한 고민이에요.'],
+  VOTING_CLOSED: [409, '투표가 마감됐어요.'],
   AI_UNAVAILABLE: [503, '잠시 후 다시 시도해 주세요.'],
 } as const;
 
