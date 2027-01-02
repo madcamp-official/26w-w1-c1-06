@@ -1,3 +1,4 @@
+import { ReviewProgress } from "../status-messages";
 import { useState } from "react";
 import {
   isSameOption,
@@ -99,9 +100,7 @@ export function ConfirmOptions({
         error && <ErrorText>{error}</ErrorText>
       )}
       {isOpening && (
-        <p role="status" className="leading-[27px] text-ink-soft">
-          재판관들이 판결문을 쓰고 있어요. 30초쯤 걸릴 수 있어요.
-        </p>
+        <ReviewProgress>재판관들이 판결문을 쓰고 있어요. 30초쯤 걸릴 수 있어요.</ReviewProgress>
       )}
       <div className="flex gap-2.5">
         <Button

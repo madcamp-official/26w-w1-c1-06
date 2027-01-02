@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useToast } from "@/lib/toast";
 import { useOnline } from "@/lib/use-online";
 
@@ -36,5 +37,20 @@ export function ToastMessage() {
         </p>
       )}
     </div>
+  );
+}
+
+export function ReviewProgress({ children }: { children: string }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 10_000);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <p role="status" className="flex items-center gap-2 leading-[27px] text-ink-soft">
+      <span aria-hidden className="size-4 shrink-0 rounded-full border-2 border-ink border-t-transparent motion-safe:animate-spin" />
+      {slow ? "평소보다 오래 걸리고 있어요. 이 화면에서 잠시 기다려 주세요." : children}
+    </p>
   );
 }

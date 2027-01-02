@@ -4,7 +4,7 @@ import { Button, ButtonLink } from "./button";
 import { Court } from "./judge";
 
 // 로그인해야 볼 수 있는 화면입니다.
-const loginOnlyPaths = ["/my", "/concerns/new"];
+const loginOnlyPaths = ["/random", "/my", "/concerns/new"];
 
 // next: 로그인한 뒤에 갈 주소
 export function LoginBox({ next, expired = false }: { next: string; expired?: boolean }) {

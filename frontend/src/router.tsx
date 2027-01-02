@@ -1,3 +1,4 @@
+import { RandomCasePage } from "@/pages/random-case-page";
 import { createBrowserRouter } from "react-router";
 import { Layout } from "@/components/layout";
 import { restoreReturnPath } from "@/lib/login-return";
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
     ErrorBoundary: ErrorPage,
     children: [
       { path: "/", Component: HomePage },
+      { path: "/random", Component: RandomCasePage },
       { path: "/mock", Component: MockTrialPage },
       { path: "/concerns", Component: ConcernListPage },
       { path: "/concerns/new", Component: NewConcernPage },

@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  굵은 검정 테두리와 딱딱한 그림자를 쓰는 만화풍 디자인의 색과 모양입니다. 이름이 그대로 Tailwind 클래스가 됩니다.
+  굵은 검정 테두리를 쓰는 만화풍 디자인의 색과 모양입니다. 이름이 그대로 Tailwind 클래스가 됩니다.
   예: --color-side-a → bg-side-a, text-side-a, border-side-a
 */
 @theme {
@@ -59,4 +59,38 @@
     outline: 3px solid var(--color-side-a);
     outline-offset: 2px;
   }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .decision-stamp {
+    animation: press-stamp 180ms ease-out;
+  }
+  .jury-result {
+    animation: reveal-votes 350ms ease-out;
+  }
+}
+
+@keyframes press-stamp {
+  from { transform: scale(1.2); opacity: 0; }
+  75% { transform: scale(.96); }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes reveal-votes {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@media (max-width: 639px) {
+  input, textarea { scroll-margin-block: 5rem; }
+}
+
+/* 작은 잉크 공백과 안쪽 인주선을 함께 찍습니다. */
+.case-stamp {
+  color: #bd2019;
+  -webkit-text-stroke: 0.5px currentColor;
+  outline: 2px solid currentColor;
+  outline-offset: -6px;
+  mask-image: url("/stamp-grain.svg");
+  mask-size: 136px 56px;
 }

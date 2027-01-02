@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useBlocker, useNavigate } from "react-router";
 import { Button, ButtonLink } from "@/components/button";
 import { NoticeCard } from "@/components/notice-card";
 import { LoginBox } from "@/components/login-box";
@@ -23,6 +23,7 @@ import {
   type CheckedOptions,
   type Question,
 } from "@/lib/draft";
+import { userKey } from "@/lib/query-client";
 import { showToast } from "@/lib/toast";
 import { maxLengths, type DraftInput, type ReviewResult } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
@@ -85,16 +86,38 @@ function DraftEditor({ userId }: { userId: number }) {
       startOver();
     },
   });
+  const published = useRef(false);
   const publish = useMutation({
     mutationFn: ({ draftId, a, b }: CheckedOptions) =>
       publishDraft(draftId, { optionA: a.text, optionB: b.text }),
     onSuccess: (result) => {
       if ("caseId" in result) {
+        published.current = true;
         clearDraft(userId);
         return queryClient.invalidateQueries({ queryKey: ["cases"] });
       }
     },
   });
+
+  const busy = submit.isPending || answer.isPending || publish.isPending;
+  const blocker = useBlocker(() => busy && !published.current);
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    blocker.reset();
+    showToast("처리가 끝나면 이동할 수 있어요.");
+  }, [blocker]);
+
+  useEffect(() => {
+    if (!busy) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      // 세션 만료 시 캐시를 비운 뒤 로그인 화면으로 이동합니다.
+      if (!queryClient.getQueryData(userKey) || published.current) return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [busy, queryClient]);
 
   function goTo(next: Step) {
     setStep(next);

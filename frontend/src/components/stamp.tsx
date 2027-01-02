@@ -1,16 +1,16 @@
-// 판결 도장 (판결완료, 판결유예)
-export function Stamp({ children }: { children: string }) {
+// 목록에서는 카드 크기에 맞춰 크기만 줄입니다.
+export function Stamp({
+  children,
+  compact = false,
+}: {
+  children: string;
+  compact?: boolean;
+}) {
+  const size = compact
+    ? "border-3 px-3 py-1.5 text-xl leading-7"
+    : "decision-stamp border-4 px-[17px] py-2.5 text-[28px] leading-[34px]";
   return (
-    <span className="inline-block shrink-0 -rotate-8 rounded-md border-4 border-stamp bg-white px-[17px] py-2.5 font-stamp text-[28px] leading-[34px] font-extrabold whitespace-nowrap text-stamp">
-      {children}
-    </span>
-  );
-}
-
-// 고민 목록 카드에 찍는 작은 도장 (투표 완료, 판결 유예)
-export function SmallStamp({ children }: { children: string }) {
-  return (
-    <span className="inline-block shrink-0 -rotate-4 rounded-[5px] border-2 border-stamp bg-white px-2 py-px text-sm leading-[22px] font-bold whitespace-nowrap text-stamp">
+    <span className={`inline-block shrink-0 -rotate-8 rounded-md border-stamp bg-white font-stamp font-extrabold whitespace-nowrap text-stamp ${size}`}>
       {children}
     </span>
   );

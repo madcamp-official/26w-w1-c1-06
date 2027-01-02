@@ -3,8 +3,8 @@ import { categoryColors } from "@/lib/category-colors";
 import { getStatusText, toPercents } from "@/lib/trial";
 import { categoryLabels, type CaseCard } from "@/lib/types";
 import { Chip } from "./chip";
+import { Stamp } from "./stamp";
 import { VoteBar } from "./jury-bar";
-import { SmallStamp } from "./stamp";
 
 // 상세 화면의 "고민 목록"이 보던 목록으로 돌아가도록 링크에 함께 넘깁니다.
 export type ListState = { listPath: string };
@@ -24,6 +24,7 @@ export function ConcernCard({
   showResult?: boolean;
 }) {
   const { status, votes, voteCount } = concern;
+  const hasStamp = showResult && (status !== "OPEN" || concern.voted);
   const { pathname, search } = useLocation();
   const listState: ListState | undefined =
     pathname === "/concerns" ? { listPath: pathname + search } : undefined;
@@ -44,22 +45,27 @@ export function ConcernCard({
           {rank}
         </span>
       )}
-      {showResult && (
-        <span className="absolute top-4 right-4 z-10 flex items-center gap-2">
-          {concern.isMine && <Chip className="bg-white">내 사건</Chip>}
-          {status === "DEFERRED" && <SmallStamp>판결 유예</SmallStamp>}
-          {status === "OPEN" && concern.voted && (
-            <SmallStamp>투표 완료</SmallStamp>
-          )}
+      {hasStamp && status === "OPEN" && (
+        <span className="absolute top-5 right-5 z-10">
+          <Stamp compact>투표완료</Stamp>
+        </span>
+      )}
+      {hasStamp && status !== "OPEN" && (
+        <span className="case-stamp absolute top-5 right-5 z-10 -rotate-9 rounded-[5px] border-3 border-current bg-white px-3 py-1.5 font-stamp text-xl leading-7 font-extrabold tracking-wide whitespace-nowrap">
+          {getStatusText(concern, now)}
         </span>
       )}
 
-      <div className="flex min-h-[196px] flex-1 flex-col justify-between gap-4 rounded-[14px] rounded-tl-none border-3 border-ink bg-white px-[22px] pt-6 pb-4 shadow-card group-hover:bg-surface">
+      <div className={`flex min-h-[196px] flex-1 flex-col justify-between gap-4 rounded-[14px] rounded-tl-none border-3 border-ink bg-white px-[22px] pb-4 shadow-card group-hover:bg-surface ${hasStamp ? "pt-12" : "pt-6"}`}>
         <div className="flex flex-col gap-2">
           <h3 className="text-xl leading-[29px] font-bold">{concern.title}</h3>
-          <p className="text-[15px] leading-6 text-ink-soft">
-            {getStatusText(concern, now)} · 댓글 {concern.commentCount}
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-[15px] leading-6 text-ink-soft">
+            {showResult && concern.isMine && <Chip className="bg-white text-ink">내 사건</Chip>}
+            <span>
+              {(!showResult || status === "OPEN") && `${getStatusText(concern, now)} · `}
+              댓글 {concern.commentCount}
+            </span>
+          </div>
         </div>
 
         {showResult && votes && voteCount > 0 && (
