@@ -40,7 +40,10 @@ backend/
     app.setup.ts         모든 API에 적용하는 설정 (/api 주소, 쿠키, CORS)
     db/schema.ts         DB 테이블 정의
     db/db.service.ts     DB 연결
-    auth/                구글 로그인과 내 로그인 상태 API
+    auth/                구글 로그인과 내 로그인 상태 API. 로그인이 필요한 API에는 LoginGuard를 붙입니다
+    ai/                  Gemini 호출과 프롬프트
+    drafts/              고민 접수 API (제출, 되묻기, 재판 열기)
+    common/              여러 API가 함께 쓰는 코드 (오류 응답, 입력 검사)
     health/              연결 확인 API
 ```
 
@@ -120,6 +123,7 @@ npm run lint
 npm run build
 npm test
 npm run test:e2e
+npm run test:ai   # 프롬프트를 고쳤을 때만. 실제 Gemini를 부릅니다 (약 4분)
 ```
 
 ## 함께 작업하기

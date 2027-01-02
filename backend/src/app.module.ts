@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { DbModule } from './db/db.module.js';
+import { DraftsModule } from './drafts/drafts.module.js';
 import { HealthModule } from './health/health.module.js';
 
 // 앱의 시작점이 되는 모듈입니다. 새 기능 모듈을 만들면 imports에 추가하세요.
@@ -11,6 +12,7 @@ import { HealthModule } from './health/health.module.js';
     DbModule,
     HealthModule,
     AuthModule,
+    DraftsModule,
   ],
 })
 export class AppModule {}
