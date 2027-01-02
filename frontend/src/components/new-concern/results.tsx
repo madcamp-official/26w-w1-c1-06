@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { maxLengths } from "@/lib/types";
 import { Button, ButtonLink } from "../button";
 import { Field } from "../field";
@@ -7,16 +6,18 @@ import { NoticeCard } from "../notice-card";
 // 고민이 바로 접수되지 않는 경우입니다. 문구는 docs/feature-spec.md의 F-02를 따릅니다.
 
 export function AskAgain({
-  onAnswer,
+  answer,
+  onChange,
+  onSubmit,
   isChecking,
   error,
 }: {
-  onAnswer: (answer: string) => void;
+  answer: string;
+  onChange: (answer: string) => void;
+  onSubmit: () => void;
   isChecking: boolean;
   error: string;
 }) {
-  const [answer, setAnswer] = useState("");
-
   return (
     <Centered>
       <NoticeCard
@@ -25,25 +26,29 @@ export function AskAgain({
         description="두 입장으로 나누기에 정보가 조금 부족해요. 어떤 두 선택 사이에서 고민하고 있나요?"
       >
         <form
-          className="flex flex-col gap-3.5"
           onSubmit={(event) => {
             event.preventDefault();
-            onAnswer(answer.trim());
+            if (!isChecking) onSubmit();
           }}
         >
-          <Field
-            label="답"
-            hideLabel
-            rows={3}
-            value={answer}
-            onChange={setAnswer}
-            placeholder="여기에 답해 주세요"
-            maxLength={maxLengths.answer}
-            error={error}
-          />
-          <Button type="submit" disabled={isChecking || answer.trim() === ""}>
-            {isChecking ? "확인하는 중" : "답 보내기"}
-          </Button>
+          <fieldset
+            disabled={isChecking}
+            className="flex min-w-0 flex-col gap-3.5"
+          >
+            <Field
+              label="답"
+              hideLabel
+              rows={3}
+              value={answer}
+              onChange={onChange}
+              placeholder="여기에 답해 주세요"
+              maxLength={maxLengths.answer}
+              error={error}
+            />
+            <Button type="submit" disabled={isChecking || answer.trim() === ""}>
+              {isChecking ? "확인하는 중" : "답 보내기"}
+            </Button>
+          </fieldset>
         </form>
       </NoticeCard>
     </Centered>

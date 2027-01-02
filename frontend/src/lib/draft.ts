@@ -21,10 +21,14 @@ export type CheckedOptions = {
   b: DraftOption;
 };
 
-// options는 선택지 확인 화면까지 갔을 때만 있습니다.
+// AI가 되물은 고민과 쓰던 답
+export type Question = { draftId: number; answer: string };
+
+// options는 선택지 확인 화면에서, question은 되묻기 화면에서만 있습니다.
 type SavedDraft = {
   draft: ConcernDraft;
   options: CheckedOptions | null;
+  question?: Question | null;
 };
 
 function storageKey(userId: number) {

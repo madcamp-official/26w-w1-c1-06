@@ -21,6 +21,7 @@ import {
   loadDraft,
   saveDraft,
   type CheckedOptions,
+  type Question,
 } from "@/lib/draft";
 import { maxLengths, type DraftInput, type ReviewResult } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
@@ -28,7 +29,7 @@ import { useUser } from "@/lib/use-user";
 // 접수는 한 주소 안에서 단계만 바뀝니다. 그래서 "이전"을 눌러도 쓴 내용이 남아 있습니다.
 type Step =
   | { name: "form" }
-  | { name: "ask"; draftId: number }
+  | ({ name: "ask" } & Question)
   | ({ name: "confirm" } & CheckedOptions)
   | { name: "stopped"; reason: StopReason };
 
@@ -47,19 +48,25 @@ function DraftEditor({ userId }: { userId: number }) {
   const [publishedId, setPublishedId] = useState<number | null>(null);
   const [saved] = useState(() => loadDraft(userId));
   const [draft, setDraft] = useState(saved.draft);
-  const [step, setStep] = useState<Step>(
-    saved.options ? { name: "confirm", ...saved.options } : { name: "form" },
-  );
+  const [step, setStep] = useState<Step>(() => {
+    if (saved.options) return { name: "confirm", ...saved.options };
+    if (saved.question) return { name: "ask", ...saved.question };
+    return { name: "form" };
+  });
   const [isRestored, setIsRestored] = useState(!isEmptyDraft(saved.draft));
   const [isExpired, setIsExpired] = useState(false);
 
-  // 내용이 바뀔 때마다 저장합니다. 선택지 확인 단계가 아니면 양식부터 다시 시작합니다.
+  // 내용이 바뀔 때마다 저장합니다. 되묻기와 선택지 확인은 새로고침해도 그 단계에서 이어집니다.
   useEffect(() => {
     const options =
       step.name === "confirm"
         ? { draftId: step.draftId, a: step.a, b: step.b }
         : null;
-    saveDraft(userId, { draft, options });
+    const question =
+      step.name === "ask"
+        ? { draftId: step.draftId, answer: step.answer }
+        : null;
+    saveDraft(userId, { draft, options, question });
   }, [userId, draft, step]);
 
   const submit = useMutation({
@@ -68,11 +75,14 @@ function DraftEditor({ userId }: { userId: number }) {
     onSuccess: (review) => showReview(review),
   });
   const answer = useMutation({
-    mutationFn: ({ draftId, text }: { draftId: number; text: string }) =>
-      answerDraft(draftId, text),
+    mutationFn: ({ draftId, answer }: Question) => answerDraft(draftId, answer),
     onSuccess: (review) => showReview(review, true),
-    onError: (error) => {
-      if (isDraftGone(error)) startOver();
+    onError: (error, { answer }) => {
+      if (!isDraftGone(error)) return;
+      // 서버에 물어본 고민이 없습니다. 쓴 답을 잃지 않게 고민 내용 뒤에 붙입니다.
+      const body = `${draft.body.trim()}\n${answer}`;
+      if (body.length <= maxLengths.body) setDraft({ ...draft, body });
+      startOver();
     },
   });
   const publish = useMutation({
@@ -85,8 +95,6 @@ function DraftEditor({ userId }: { userId: number }) {
       }
     },
   });
-
-
 
   function goTo(next: Step) {
     setStep(next);
@@ -111,7 +119,7 @@ function DraftEditor({ userId }: { userId: number }) {
   // AI 검사 결과에 맞는 단계로 갑니다.
   function showReview(review: ReviewResult, isAfterAnswer = false) {
     if (review.outcome === "NEED_MORE") {
-      goTo({ name: "ask", draftId: review.draftId });
+      goTo({ name: "ask", draftId: review.draftId, answer: "" });
     } else if (review.outcome === "CRISIS") {
       goTo({ name: "stopped", reason: "CRISIS" });
     } else if (review.outcome === "REJECTED") {
@@ -219,7 +227,11 @@ function DraftEditor({ userId }: { userId: number }) {
       )}
       {step.name === "ask" && (
         <AskAgain
-          onAnswer={(text) => answer.mutate({ draftId: step.draftId, text })}
+          answer={step.answer}
+          onChange={(text) => setStep({ ...step, answer: text })}
+          onSubmit={() =>
+            answer.mutate({ draftId: step.draftId, answer: step.answer.trim() })
+          }
           isChecking={answer.isPending}
           error={answer.error?.message ?? ""}
         />
