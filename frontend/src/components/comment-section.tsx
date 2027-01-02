@@ -111,7 +111,7 @@ function CommentThread({
         {open ? "답글 취소" : "답글 달기"}
       </button>
       {(open || replies.length > 0) && (
-        <div className="ml-2 border-l-2 border-ink pl-3 sm:ml-6 sm:pl-5">
+        <div className="ml-3 border-l-4 border-solid border-ink pl-4 sm:ml-8 sm:pl-5">
           <ul>
             {replies.map((reply) => (
               <li key={reply.id} className="py-3">

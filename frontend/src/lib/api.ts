@@ -20,6 +20,11 @@ export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 // 진짜 고민과 가짜 고민은 번호가 달라서 섞지 않습니다. 여기 없는 기능은 화면에 "준비 중"으로 나옵니다.
 const readyApis = [
   /^GET \/api\/me$/,
+  /^GET \/api\/me\/cases$/,
+  /^GET \/api\/me\/votes$/,
+  /^DELETE \/api\/cases\/\d+$/,
+  /^GET \/api\/cases\/top10$/,
+  /^GET \/api\/cases\/today$/,
   /^POST \/api\/auth\/logout$/,
   /^POST \/api\/drafts(?:\/\d+\/(?:answer|publish))?$/,
   /^GET \/api\/cases(?:\?.*)?$/,
@@ -108,19 +113,21 @@ export async function goToGoogleLogin() {
 // 고민 조회
 const byVotes: CaseListFilter = { status: "open", sort: "votes", category: null };
 
-// 오늘의 고민과 TOP 10 API가 생기기 전에는 투표수 순 목록으로 대신합니다.
-// TOP 10은 결과가 같지만, 오늘의 고민은 0시에 뽑은 것이 아니라 지금 1위입니다.
+// 홈 API가 아직 배포되지 않은 서버에서만 404를 처리합니다.
 export async function getTodayCase(): Promise<{ item: CaseCard | null }> {
-  if (isReady("GET", "/api/cases/today")) {
-    return request("GET", "/api/cases/today");
+  try {
+    return await request("GET", "/api/cases/today");
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "NOT_FOUND") return { item: null };
+    throw error;
   }
-  const { items } = await getCases(byVotes, 1);
-  return { item: items[0] ?? null };
 }
 
 export async function getTop10(): Promise<{ items: CaseCard[] }> {
-  if (isReady("GET", "/api/cases/top10")) {
-    return request("GET", "/api/cases/top10");
+  try {
+    return await request("GET", "/api/cases/top10");
+  } catch (error) {
+    if (!(error instanceof ApiError && error.code === "NOT_FOUND")) throw error;
   }
   const first = await getCases(byVotes, 1);
   const second = first.hasMore ? await getCases(byVotes, 2) : null;
