@@ -153,7 +153,7 @@ function BackToList({ isOpen }: { isOpen: boolean }) {
       }}
       className="self-start leading-[27px] font-medium text-ink-soft hover:text-ink"
     >
-      ← 고민 목록
+      ← {listPath?.split("?")[0] === "/my" ? "내 활동" : "고민 목록"}
     </Link>
   );
 }

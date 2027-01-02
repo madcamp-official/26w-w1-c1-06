@@ -26,8 +26,14 @@ export function ConcernCard({
   const { status, votes, voteCount } = concern;
   const hasStamp = showResult && (status !== "OPEN" || concern.voted);
   const { pathname, search } = useLocation();
+  const metadata = [
+    (!showResult || status === "OPEN") && getStatusText(concern, now),
+    pathname !== "/my" && `댓글 ${concern.commentCount}`,
+  ].filter(Boolean).join(" · ");
   const listState: ListState | undefined =
-    pathname === "/concerns" ? { listPath: pathname + search } : undefined;
+    pathname === "/concerns" || pathname === "/my"
+      ? { listPath: pathname + search }
+      : undefined;
 
   return (
     <Link
@@ -61,10 +67,7 @@ export function ConcernCard({
           <h3 className="text-xl leading-[29px] font-bold">{concern.title}</h3>
           <div className="flex flex-wrap items-center gap-2 text-[15px] leading-6 text-ink-soft">
             {showResult && concern.isMine && <Chip className="bg-white text-ink">내 사건</Chip>}
-            <span>
-              {(!showResult || status === "OPEN") && `${getStatusText(concern, now)} · `}
-              댓글 {concern.commentCount}
-            </span>
+            <span>{metadata}</span>
           </div>
         </div>
 
