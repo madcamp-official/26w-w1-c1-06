@@ -10,6 +10,9 @@ import { assignCase, assignmentHistory } from "@/lib/random-case";
 import { categories, categoryLabels } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
 
+const MIN_ROLL_MS = 1200;
+const ASSIGNED_DISPLAY_MS = 1000;
+
 export function RandomCasePage() {
   const user = useUser();
   const { pathname, search } = useLocation();
@@ -37,7 +40,7 @@ function Assignment({ userId }: { userId: number }) {
       if (currentId) excluded.add(currentId);
       const [result] = await Promise.all([
         assignCase(category, excluded, signal),
-        new Promise((resolve) => setTimeout(resolve, 350)),
+        new Promise((resolve) => setTimeout(resolve, MIN_ROLL_MS)),
       ]);
       return result;
     },
@@ -61,7 +64,7 @@ function Assignment({ userId }: { userId: number }) {
         replace: true,
         state: { ...state, assigned: true, assignedCategory: category },
       });
-    }, 350);
+    }, ASSIGNED_DISPLAY_MS);
     return () => clearTimeout(timer);
   }, [selected, history, navigate, category, state, client, refetch]);
 
