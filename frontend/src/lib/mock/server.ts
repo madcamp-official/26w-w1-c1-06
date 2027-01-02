@@ -162,7 +162,16 @@ function route(
       }
       if (id === "top10") {
         const open = db.cases.filter((c) => c.status === "OPEN");
-        const top = sortCases(open, "votes").slice(0, 10);
+        // 투표수가 같으면 댓글이 많은 순서, 그것도 같으면 남은 시간이 적은 순서
+        const top = open
+          .sort(
+            (a, b) =>
+              countVotes(b) - countVotes(a) ||
+              b.commentCount - a.commentCount ||
+              a.closesAt - b.closesAt ||
+              b.id - a.id,
+          )
+          .slice(0, 10);
         return ok({ items: top.map((c) => toCard(c, db)) });
       }
       const found = findCase(db, id);
