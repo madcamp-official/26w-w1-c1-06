@@ -10,7 +10,11 @@ export class GoogleService {
   // 구글 로그인 화면의 주소를 만듭니다.
   // openid만 요청하므로 이름, 이메일, 사진은 받지 않습니다.
   getLoginUrl(state: string): string {
-    return this.createClient().generateAuthUrl({ scope: 'openid', state });
+    return this.createClient().generateAuthUrl({
+      scope: 'openid',
+      state,
+      prompt: 'select_account', // 계정이 여러 개일 수 있어 항상 고르게 합니다.
+    });
   }
 
   // 구글이 준 일회용 code를 구글 계정 식별값(sub)으로 바꿉니다.

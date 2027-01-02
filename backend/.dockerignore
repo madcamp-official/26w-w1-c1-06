@@ -1,0 +1,9 @@
+# 이미지에 넣지 않을 파일
+# 비밀 값
+.env*
+# 이미지 안에서 새로 만드는 것. tsbuildinfo가 들어가면 바뀐 것이 없다고 보고 빌드를 건너뜁니다.
+node_modules
+dist
+*.tsbuildinfo
+coverage
+test

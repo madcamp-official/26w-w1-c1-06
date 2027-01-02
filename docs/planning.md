@@ -54,6 +54,8 @@
 
 ### 배포했을 때
 
+VM에서 칠 명령어는 [deployment.md](deployment.md)에 있다.
+
 ```mermaid
 flowchart LR
     U[브라우저] -->|HTTPS| T[cloudflared 터널]
@@ -93,7 +95,9 @@ Docker로는 PostgreSQL만 켜고, 프론트엔드와 백엔드는 각자 터미
 
 ### 환경변수
 
-비밀 값은 `backend/.env`에만 둔다. `.env.example`에는 이름과 개발용 기본값만 적고 키는 비워 둔다.
+비밀 값은 개발할 때는 `backend/.env`, 배포할 때는 VM의 `deploy/.env`에만 둔다. `.env.example`에는 이름과 기본값만 적고 키는 비워 둔다.
+
+배포할 때는 `deploy/.env`에 주소(`SITE_URL`), DB 비밀번호(`DB_PASSWORD`), `JWT_SECRET`, Google과 Gemini 키만 적는다. 아래 표의 "배포" 값은 `deploy/docker-compose.yml`이 이것으로 만들어 넣는다.
 
 | 파일 | 이름 | 개발 | 배포 |
 |---|---|---|---|
@@ -134,4 +138,4 @@ Docker로는 PostgreSQL만 켜고, 프론트엔드와 백엔드는 각자 터미
 | Gemini 무료 티어에 보낸 글은 Google 제품 개선에 쓰이고 사람이 볼 수 있다. 약관상 개인정보·민감정보를 보내면 안 된다 | 작성 화면에 안내 문구를 두고, 전화번호·이메일은 AI에 보내기 전에 서버가 거른다 |
 | Gemini API 약관상 18세 미만이 이용할 가능성이 큰 서비스에는 쓸 수 없다 | 성인 대상 서비스로 안내한다 |
 | 무료 티어는 분당·하루 호출 횟수 제한이 있다 | 고민 하나에 AI 호출을 2~5회로 묶는다 ([ai-spec.md](ai-spec.md) 2장) |
-| 팀 저장소는 공개 저장소다 | 키는 `backend/.env`에만 두고 `backend/.env.example`에는 이름만 적는다 |
+| 팀 저장소는 공개 저장소다 | 키는 `backend/.env`와 VM의 `deploy/.env`에만 두고 `.env.example`에는 이름만 적는다 |
