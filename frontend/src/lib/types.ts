@@ -14,7 +14,7 @@ export const categoryLabels: Record<Category, string> = {
 export type Choice = "A" | "B" | "NEITHER";
 export type VoteCounts = { a: number; b: number; neither: number };
 
-// OPEN: 재판 중 / CLOSED: 판결 완료 / DEFERRED: 판결 유예
+// OPEN: 재판 중 / CLOSED: 판결 완료 / DEFERRED: 판결 불가
 export type CaseStatus = "OPEN" | "CLOSED" | "DEFERRED";
 
 export type User = { id: number; nickname: string };
@@ -26,7 +26,7 @@ export type CaseCard = {
   title: string;
   body: string;
   status: CaseStatus;
-  extended: boolean; // 0표라서 24시간 연장했는지
+  extended: boolean; // 한 번이라도 연장했는지
   voteCount: number;
   commentCount: number;
   closesAt: string; // 시간은 모두 "2027-01-02T03:00:00.000Z" 같은 글자로 옵니다.
@@ -69,6 +69,7 @@ export type CaseDetail = {
 export type CaseComment = {
   id: number;
   nickname: string;
+  isAuthor: boolean;
   choice: Choice | null; // 투표하지 않고 쓴 댓글은 null
   body: string;
   createdAt: string;

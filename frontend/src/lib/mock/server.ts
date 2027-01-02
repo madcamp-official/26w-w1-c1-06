@@ -167,6 +167,7 @@ function route(
       }
       const found = findCase(db, id);
       if (action !== "comments") return ok(toDetail(found, db));
+      requireLogin(db);
       requireResult(found, db);
       return ok({
         items: [...found.comments].sort((a, b) =>
@@ -245,7 +246,7 @@ function findCase(db: Database, id: string): MockCase {
   return found;
 }
 
-const countVotes = ({ votes }: MockCase) => votes.a + votes.b + votes.neither;
+const countVotes = ({ votes }: Pick<MockCase, "votes">) => votes.a + votes.b + votes.neither;
 
 // 로그인 전에는 누구의 고민인지, 무엇에 투표했는지 알 수 없습니다.
 const isMine = (c: MockCase, db: Database) => db.isLoggedIn && c.isMine;
@@ -388,6 +389,7 @@ function addComment(
   const comment: CaseComment = {
     id: db.nextId++,
     nickname: MY_NICKNAME,
+    isAuthor: found.isMine,
     choice: found.myChoice,
     body,
     createdAt: new Date().toISOString(),
@@ -402,12 +404,14 @@ function closeTrials(db: Database) {
   for (const c of db.cases) {
     if (c.status !== "OPEN" || Date.now() < c.closesAt + 30_000) continue;
 
-    if (countVotes(c) === 0 && !c.extended) {
+    const lastClose = c.createdAt + 3 * DAY;
+    const now = Date.now();
+    c.result = getWinner(c);
+    if (!c.result && now < lastClose && (countVotes(c) > 0 || !c.extended)) {
       c.extended = true;
-      c.closesAt += DAY;
+      c.closesAt = Math.min(now + 12 * HOUR, lastClose);
       continue;
     }
-    c.result = getWinner(c);
     c.status = c.result ? "CLOSED" : "DEFERRED";
     c.decision = getDecision(c);
   }
@@ -568,6 +572,8 @@ function createDatabase(): Database {
       const comments = texts.filter(([choice]) => choice !== "NEITHER");
       // 30분을 더해서 처음 열었을 때 "13시간 남음"처럼 보이게 합니다.
       const closesAt = now + (hoursLeft + 0.5) * HOUR;
+      // 동점으로 끝난 예시는 최대 연장 시간을 모두 사용했습니다.
+      const duration = hoursLeft < 0 && countVotes(seed) > 0 ? 72 : 36;
       return {
         status: "OPEN",
         result: null,
@@ -579,13 +585,14 @@ function createDatabase(): Database {
         ...seed,
         votes: { ...seed.votes },
         closesAt,
-        createdAt: closesAt - (seed.extended ? 2 * DAY : DAY),
+        createdAt: closesAt - (seed.extended ? duration * HOUR : DAY),
         commentCount: seed.commentCount - (texts.length - comments.length),
         opinions: texts
           .filter(([choice]) => choice === "NEITHER")
           .map(([, , body]) => ({ choice: "NEITHER", body })),
         comments: comments.map(([choice, nickname, body], index) => ({
           id: seed.id * 100 + index,
+          isAuthor: choice === null && nickname === seed.authorNickname,
           nickname,
           choice,
           body,

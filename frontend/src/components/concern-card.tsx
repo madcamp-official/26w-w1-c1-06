@@ -79,11 +79,11 @@ export function ConcernCard({
         )}
         {showResult && votes && voteCount === 0 ? (
           <p className="text-[15px] leading-6 text-ink-soft">
-            참여한 배심원이 없어 판결을 미뤘어요.
+            참여한 배심원이 없어 판결하지 못했어요.
           </p>
         ) : (
           <p className="leading-[27px]">
-            배심원 <b>{voteCount}명</b>
+            배심원 <b>{voteCount === 0 ? "아직 0명" : `${voteCount}명`}</b>
           </p>
         )}
       </div>

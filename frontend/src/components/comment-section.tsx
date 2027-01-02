@@ -5,23 +5,21 @@ import {
 } from "@tanstack/react-query";
 import { useState } from "react";
 import { useLocation } from "react-router";
-import { addComment, readyFeatures } from "@/lib/api";
+import { addComment } from "@/lib/api";
 import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { useUser } from "@/lib/use-user";
 import { Button, ButtonLink } from "./button";
-import { ChoiceChip } from "./chip";
+import { Chip, ChoiceChip } from "./chip";
 import { ErrorText, Field } from "./field";
 import { Locked } from "./locked";
 import { SectionTitle } from "./page-main";
 
 // 화면에 보이는 부분
-type CommentText = Pick<CaseComment, "nickname" | "choice" | "body">;
+type CommentText = Pick<CaseComment, "nickname" | "choice" | "body"> & { isAuthor?: boolean };
 
-// 댓글은 투표한 뒤에 열립니다. 그 전에는 흐린 모습만 보입니다.
-// 글쓴이는 처음부터, 재판이 끝나면 누구나 볼 수 있습니다.
 export function CommentSection({
   concern,
   query,
@@ -32,13 +30,20 @@ export function CommentSection({
   const { pathname } = useLocation();
   const user = useUser();
 
-  if (!readyFeatures.comments) {
+  if (!user.data?.user) {
     return (
       <section className="flex min-w-0 flex-col gap-2 py-2">
-        <SectionTitle>댓글</SectionTitle>
-        <p className="rounded-[14px] border-3 border-dashed border-ink px-5 py-[30px] text-center leading-[27px] text-ink-soft">
-          댓글은 준비 중이에요.
-        </p>
+        <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
+        {user.data ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
+            <p className="leading-[27px]">댓글은 로그인해야 보고 쓸 수 있어요.</p>
+            <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
+          </div>
+        ) : user.isError ? (
+          <Button variant="light" onClick={() => user.refetch()}>로그인 상태 다시 확인</Button>
+        ) : (
+          <p role="status">로그인 상태를 확인하고 있어요.</p>
+        )}
       </section>
     );
   }
@@ -47,13 +52,7 @@ export function CommentSection({
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
       <SectionTitle>댓글 {concern.commentCount}</SectionTitle>
-      {user.data?.user && <CommentForm concernId={concern.id} />}
-      {user.data?.user === null && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
-          <p className="leading-[27px]">댓글은 로그인해야 쓸 수 있어요.</p>
-          <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
-        </div>
-      )}
+      <CommentForm concernId={concern.id} />
       {query.data?.items.length === 0 ? (
         <p className="py-4 leading-[27px] text-ink-soft">
           아직 댓글이 없어요.
@@ -83,7 +82,7 @@ export function CommentSection({
 export function CommentItem({ comment }: { comment: CommentText }) {
   return (
     <li className="flex items-start gap-3.5 border-b-2 border-ink py-4">
-      {comment.choice && <ChoiceChip choice={comment.choice} />}
+      {comment.isAuthor ? <Chip>의뢰인</Chip> : comment.choice && <ChoiceChip choice={comment.choice} />}
       <div className="min-w-0">
         <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
         <p className="leading-[27px] whitespace-pre-line">{comment.body}</p>
@@ -115,7 +114,7 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
   const now = useNow([concern]);
   const hasComments = concern.commentCount > 0;
   const message = isClosing(concern, now) ? (
-    <p className="font-bold">잠시 뒤에 비율과 댓글이 열려요.</p>
+    <p className="font-bold">재판이 끝나면 비율과 댓글이 열려요.</p>
   ) : (
     <>
       <p className="text-ink-soft">내 생각대로 먼저 골라 보세요.</p>
