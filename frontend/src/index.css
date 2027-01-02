@@ -94,3 +94,10 @@
   mask-image: url("/stamp-grain.svg");
   mask-size: 136px 56px;
 }
+
+/* 고민 뽑기 화면에서 헤더 아래 남은 높이를 본문에 배분합니다. */
+#root:has(> .random-case-page) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}

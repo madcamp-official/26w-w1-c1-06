@@ -4,7 +4,6 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Button, ButtonLink } from "@/components/button";
 import { LoginBox } from "@/components/login-box";
 import { NoticeCard } from "@/components/notice-card";
-import { PageMain } from "@/components/page-main";
 import { PageStatus } from "@/components/page-status";
 import { Stamp } from "@/components/stamp";
 import { assignCase, assignmentHistory } from "@/lib/random-case";
@@ -17,9 +16,9 @@ export function RandomCasePage() {
   if (!user.data) return <PageStatus queries={[user]} />;
   if (!user.data.user) return <LoginBox next={pathname + search} />;
   return (
-    <PageMain>
+    <main className="random-case-page flex flex-1 items-center px-6 py-8">
       <Assignment key={search} userId={user.data.user.id} />
-    </PageMain>
+    </main>
   );
 }
 
@@ -75,10 +74,14 @@ function Assignment({ userId }: { userId: number }) {
           <Button onClick={() => refetch()}>다시 시도하기</Button>
         </NoticeCard>
       ) : query.isFetching || selected ? (
-        <div role="status" className="flex flex-col items-center gap-5">
-          {selected && !query.isFetching ? <Stamp>배심원 배정 완료</Stamp> : (
+        <div role="status" className="flex flex-col items-center gap-10">
+          {selected && !query.isFetching ? (
+            <div className="mb-10">
+              <Stamp large>배심원 배정 완료</Stamp>
+            </div>
+          ) : (
             <>
-              <span aria-hidden className="text-5xl motion-safe:animate-spin">🎲</span>
+              <span aria-hidden className="text-7xl sm:text-8xl motion-safe:animate-[spin_800ms_linear_infinite]">🎲</span>
               <h1 className="font-title text-2xl">사건을 배정하고 있어요</h1>
             </>
           )}
