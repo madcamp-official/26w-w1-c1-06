@@ -12,6 +12,7 @@ erDiagram
     users ||--o{ comments : "작성"
     cases ||--o{ votes : "받음"
     cases ||--o{ comments : "달림"
+    comments |o--o{ comments : "답글"
 
     users {
         int id PK
@@ -48,6 +49,7 @@ erDiagram
         int id PK
         int case_id FK
         int user_id FK
+        int parent_id FK
         varchar body
     }
 ```
@@ -58,7 +60,7 @@ erDiagram
 | `case_drafts` | 재판을 열기 전 고민. 계정당 하나이고, 재판이 열리면 지운다 |
 | `cases` | 공개된 고민과 재판관 판결문 2편. 여기에 있으면 누구나 볼 수 있다 |
 | `votes` | 투표와 그때 적은 의견. 의견은 마감 후 판결에만 쓴다 |
-| `comments` | 댓글 |
+| `comments` | 댓글과 답글 |
 
 재판관 2명은 바뀌지 않으므로 테이블 대신 코드 상수로 둔다. `verdict_a`는 한책임, `verdict_b`는 유사정의 글이다. 나중에 재심을 만들어 판결문이 여러 벌 필요해지면 그때 테이블로 나눈다.
 
@@ -141,6 +143,7 @@ AI 검사에서 거절되거나 위험으로 분류된 글은 저장하지 않�
 |---|---|---|---|
 | id | integer | PK | |
 | case_id, user_id | integer | FK | |
+| parent_id | integer | FK | 답글이면 원댓글의 번호, 댓글이면 NULL. 같은 고민의 원댓글인지는 API가 확인한다 |
 | body | varchar(300) | NOT NULL | |
 | created_at | timestamptz | NOT NULL | |
 
@@ -151,7 +154,7 @@ AI 검사에서 거절되거나 위험으로 분류된 글은 저장하지 않�
 ```ts
 import { type SQL, sql } from 'drizzle-orm';
 import {
-  boolean, check, date, index, integer, pgEnum, pgTable, text, timestamp, unique, varchar,
+  type AnyPgColumn, boolean, check, date, index, integer, pgEnum, pgTable, text, timestamp, unique, varchar,
 } from 'drizzle-orm/pg-core';
 
 export const caseCategory = pgEnum('case_category', ['LOVE', 'FRIEND', 'WORK', 'FAMILY']);
@@ -239,6 +242,7 @@ export const comments = pgTable('comments', {
   id: id(),
   caseId: caseId(),
   userId: userId('user_id'),
+  parentId: integer('parent_id').references((): AnyPgColumn => comments.id, { onDelete: 'cascade' }),
   body: varchar({ length: 300 }).notNull(),
   createdAt: time('created_at'),
 }, (t) => [index('comments_case_idx').on(t.caseId)]);
@@ -382,6 +386,7 @@ const rows = await db
 const list = await db
   .select({
     id: comments.id,
+    parentId: comments.parentId, // 답글이 아니면 null
     nickname: users.nickname,
     isAuthor: sql<boolean>`${comments.userId} = ${cases.authorId}`,
     choice: votes.choice, // 투표하지 않았으면 null
@@ -393,5 +398,5 @@ const list = await db
   .innerJoin(cases, eq(cases.id, comments.caseId))
   .leftJoin(votes, and(eq(votes.caseId, comments.caseId), eq(votes.userId, comments.userId)))
   .where(eq(comments.caseId, caseId))
-  .orderBy(desc(comments.createdAt), desc(comments.id));
+  .orderBy(asc(comments.createdAt), asc(comments.id));
 ```

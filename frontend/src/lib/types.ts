@@ -68,6 +68,7 @@ export type CaseDetail = {
 // 댓글. 투표할 때 쓴 의견은 여기에 들어 있지 않습니다.
 export type CaseComment = {
   id: number;
+  parentId: number | null; // 답글이면 원댓글의 번호
   nickname: string;
   isAuthor: boolean;
   choice: Choice | null; // 투표하지 않고 쓴 댓글은 null

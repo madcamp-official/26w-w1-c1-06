@@ -3,6 +3,7 @@
 //   npm run db:migrate                       (그 SQL을 DB에 적용하기)
 import { type SQL, sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   date,
@@ -147,13 +148,17 @@ export const votes = pgTable(
   ],
 );
 
-// 댓글
+// 댓글과 답글
 export const comments = pgTable(
   'comments',
   {
     id: id(),
     caseId: caseId(),
     userId: userId('user_id'),
+    // 답글이면 원댓글의 번호, 댓글이면 null. 원댓글이 지워지면 함께 지워집니다.
+    parentId: integer('parent_id').references((): AnyPgColumn => comments.id, {
+      onDelete: 'cascade',
+    }),
     body: varchar({ length: 300 }).notNull(),
     createdAt: time('created_at'),
   },

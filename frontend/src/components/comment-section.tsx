@@ -6,7 +6,7 @@ import {
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { addComment } from "@/lib/api";
-import { commentThreads, replyPrefix } from "@/lib/comment-threads";
+import { commentThreads } from "@/lib/comment-threads";
 import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
@@ -226,11 +226,11 @@ function CommentForm({
   parent?: CaseComment;
   onSaved?: () => void;
 }) {
-  const prefix = parent ? replyPrefix(parent.id) : "";
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const save = useMutation({
-    mutationFn: (body: string) => addComment(concernId, prefix + body),
+    mutationFn: (body: string) =>
+      addComment(concernId, { body, parentId: parent?.id }),
     onSuccess: async (_, submitted) => {
       setText((current) => (current.trim() === submitted ? "" : current));
       showToast(parent ? "답글을 남겼어요." : "댓글을 남겼어요.");
@@ -256,7 +256,7 @@ function CommentForm({
           value={text}
           onChange={setText}
           placeholder={parent ? "답글을 입력하세요" : "한마디 보태기"}
-          maxLength={maxLengths.comment - prefix.length}
+          maxLength={maxLengths.comment}
           error={save.error?.message}
         />
         <Button
