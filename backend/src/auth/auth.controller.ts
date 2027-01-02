@@ -13,8 +13,8 @@ import { ConfigService } from '@nestjs/config';
 import type { CookieOptions, Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { GoogleService } from './google.service.js';
+import { SESSION_COOKIE } from './session-cookie.js';
 
-const SESSION_COOKIE = 'session';
 const STATE_COOKIE = 'oauth_state';
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
