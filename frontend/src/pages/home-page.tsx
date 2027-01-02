@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ConcernCard, EmptyText } from "@/components/concern-card";
-import { PageStatus } from "@/components/page-status";
+import { CardsStatus } from "@/components/page-status";
 import { RankingRow } from "@/components/ranking-row";
 import { TodayConcern } from "@/components/today-concern";
 import { getTodayCase, getTop10 } from "@/lib/api";
@@ -29,45 +29,48 @@ export function HomePage() {
     ...(today.data?.item ? [today.data.item] : []),
     ...(top10.data?.items ?? []),
   ]);
-  if (!today.data || !top10.data) return <PageStatus queries={[today, top10]} />;
-
-  const { items } = top10.data;
+  const items = top10.data?.items;
 
   return (
     <main>
-      {today.data.item && <TodayConcern concern={today.data.item} now={now} />}
+      <TodayConcern query={today} now={now} />
 
-      <section className="mx-auto max-w-[1168px] px-6 pt-12 pb-20">
-        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-          <h2 className="font-title text-[32px] leading-10 whitespace-nowrap sm:text-[40px] sm:leading-[48px]">고민 TOP 10</h2>
+      <section className="mx-auto max-w-[1168px] px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-title text-[28px] leading-9 whitespace-nowrap sm:text-[40px] sm:leading-[48px]">고민 TOP 10</h2>
           <Link
             to="/concerns"
-            className="leading-[27px] font-bold whitespace-nowrap underline-offset-4 hover:underline"
+            className="py-2 text-sm leading-[27px] font-bold whitespace-nowrap sm:text-base underline-offset-4 hover:underline"
           >
             고민 모두 보기 ›
           </Link>
         </div>
-        {items.length === 0 && (
+        {!items && <CardsStatus query={top10} errorTitle="TOP 10을 불러오지 못했어요" />}
+        {items?.length === 0 && (
           <EmptyText>지금 재판 중인 고민이 없어요.</EmptyText>
         )}
-        {/* 3위까지는 카드, 4위부터는 한 줄로 보여 줍니다. */}
-        <ol className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
-          {items.slice(0, 3).map((concern, index) => (
-            <li key={concern.id}>
-              <ConcernCard concern={concern} now={now} rank={index + 1} />
-            </li>
-          ))}
-        </ol>
-        <ol start={4} className="mt-8">
-          {items.slice(3).map((concern, index) => (
-            <RankingRow
-              key={concern.id}
-              rank={index + 4}
-              concern={concern}
-              now={now}
-            />
-          ))}
-        </ol>
+        {items && items.length > 0 && (
+          <>
+            {/* 3위까지는 카드, 4위부터는 한 줄로 보여 줍니다. */}
+            <ol className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+              {items.slice(0, 3).map((concern, index) => (
+                <li key={concern.id}>
+                  <ConcernCard concern={concern} now={now} rank={index + 1} />
+                </li>
+              ))}
+            </ol>
+            <ol start={4} className="mt-8">
+              {items.slice(3).map((concern, index) => (
+                <RankingRow
+                  key={concern.id}
+                  rank={index + 4}
+                  concern={concern}
+                  now={now}
+                />
+              ))}
+            </ol>
+          </>
+        )}
       </section>
     </main>
   );

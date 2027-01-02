@@ -157,8 +157,8 @@ function PanelCard({
   const isOpen = concern.status === "OPEN";
 
   return (
-    <section className="flex flex-col gap-3 rounded-[14px] border-3 border-ink bg-white px-[22px] py-6 shadow-card">
-      <div className="flex justify-between gap-2 text-[15px] leading-6 font-bold">
+    <section className="flex flex-col gap-3 rounded-[14px] border-3 border-ink bg-white px-4 py-5 sm:px-[22px] sm:py-6 shadow-card">
+      <div className="flex flex-wrap justify-between gap-2 text-[15px] leading-6 font-bold">
         <span>{concern.voteCount}명 참여</span>
         <span className="text-ink-soft">
           {isOpen ? getStatusText(concern, now) : "마감"}

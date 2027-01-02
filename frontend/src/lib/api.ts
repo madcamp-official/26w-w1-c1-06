@@ -26,8 +26,6 @@ const readyApis = [
   /^GET \/api\/cases\/top10$/,
   /^GET \/api\/cases\/today$/,
   /^POST \/api\/auth\/logout$/,
-  /^GET \/api\/me\/cases$/,
-  /^GET \/api\/me\/votes$/,
   /^POST \/api\/drafts(?:\/\d+\/(?:answer|publish))?$/,
   /^GET \/api\/cases(?:\?.*)?$/,
   /^GET \/api\/cases\/\d+$/,
@@ -112,28 +110,10 @@ export async function goToGoogleLogin() {
 }
 
 // 고민 조회
-const byVotes: CaseListFilter = { status: "open", sort: "votes", category: null };
-
-// 홈 API가 아직 배포되지 않은 서버에서만 404를 처리합니다.
-export async function getTodayCase(): Promise<{ item: CaseCard | null }> {
-  try {
-    return await request("GET", "/api/cases/today");
-  } catch (error) {
-    if (error instanceof ApiError && error.code === "NOT_FOUND") return { item: null };
-    throw error;
-  }
-}
-
-export async function getTop10(): Promise<{ items: CaseCard[] }> {
-  try {
-    return await request("GET", "/api/cases/top10");
-  } catch (error) {
-    if (!(error instanceof ApiError && error.code === "NOT_FOUND")) throw error;
-  }
-  const first = await getCases(byVotes, 1);
-  const second = first.hasMore ? await getCases(byVotes, 2) : null;
-  return { items: [...first.items, ...(second?.items ?? [])].slice(0, 10) };
-}
+export const getTodayCase = () =>
+  request<{ item: CaseCard | null }>("GET", "/api/cases/today");
+export const getTop10 = () =>
+  request<{ items: CaseCard[] }>("GET", "/api/cases/top10");
 
 export const getCase = (id: number) =>
   request<CaseDetail>("GET", `/api/cases/${id}`);

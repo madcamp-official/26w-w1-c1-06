@@ -78,7 +78,7 @@ export function ChoiceFields({
 
   return (
     <>
-      <fieldset className="flex flex-col gap-[9px]">
+      <fieldset className="flex min-w-0 flex-col gap-[9px]">
         <legend className="mb-3 font-title text-2xl leading-8">
           {isNeither ? "그럼 어떻게 하면 좋을까요?" : title}
         </legend>

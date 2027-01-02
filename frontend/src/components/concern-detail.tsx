@@ -66,7 +66,7 @@ export function ConcernDetail({ id }: { id: number }) {
 
   return (
     <PageMain>
-      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <article className="flex min-w-0 flex-col gap-4">
           <BackToList isOpen={concern.status === "OPEN"} />
           <div className="flex items-center gap-3">
@@ -77,7 +77,7 @@ export function ConcernDetail({ id }: { id: number }) {
               {concern.viewer.isAuthor && " (나)"}
             </span>
           </div>
-          <div className="text-balance">
+          <div className="text-balance max-sm:[&>h1]:text-[28px] max-sm:[&>h1]:leading-9">
             <PageTitle>{concern.title}</PageTitle>
           </div>
           <p className="leading-[27px] whitespace-pre-line">{concern.body}</p>

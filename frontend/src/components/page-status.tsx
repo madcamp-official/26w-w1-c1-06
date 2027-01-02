@@ -23,13 +23,19 @@ function LoadingText() {
   );
 }
 
-function LoadFailed({ onRetry }: { onRetry: () => void }) {
+function LoadFailed({
+  onRetry,
+  title = "고민을 불러오지 못했어요",
+}: {
+  onRetry: () => void;
+  title?: string;
+}) {
   const isOnline = useOnline();
 
   return (
     <div className="mx-auto w-full max-w-[440px]">
       <NoticeCard
-        title="고민을 불러오지 못했어요"
+        title={title}
         description={
           isOnline
             ? "서버가 응답하지 않아요. 잠시 후 다시 시도해 주세요."
@@ -43,8 +49,8 @@ function LoadFailed({ onRetry }: { onRetry: () => void }) {
 }
 
 // 카드 목록 자리에 불러오는 중이나 실패를 보여 줍니다.
-export function CardsStatus({ query }: { query: Query }) {
-  if (!query.isFetching) return <LoadFailed onRetry={() => query.refetch()} />;
+export function CardsStatus({ query, errorTitle }: { query: Query; errorTitle?: string }) {
+  if (!query.isFetching) return <LoadFailed title={errorTitle} onRetry={() => void query.refetch()} />;
   return (
     <>
       <LoadingText />
@@ -73,7 +79,7 @@ export function PageStatus({ queries }: { queries: Query[] }) {
         </>
       ) : (
         <LoadFailed
-          onRetry={() => missing.forEach((query) => query.refetch())}
+          onRetry={() => missing.forEach((query) => void query.refetch())}
         />
       )}
     </PageMain>
