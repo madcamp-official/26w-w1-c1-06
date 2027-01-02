@@ -15,7 +15,7 @@
 |---|---|
 | `OPEN` | 재판 중 |
 | `CLOSED` | 판결 완료. `result`가 `A` / `B` / `NEITHER` |
-| `DEFERRED` | 판결 유예. `voteCount`가 0이면 배심원이 없었던 것, 아니면 공동 1위 |
+| `DEFERRED` | 판결 불가. `voteCount`가 0이면 배심원이 없었던 것, 아니면 끝까지 동점 |
 
 ### 에러 응답
 
@@ -234,7 +234,7 @@
 - `decision`은 화면에 그대로 쓰는 최종 결정이다. 이긴 선택지이거나 AI가 만든 새 판결이고, `CLOSED`가 아니면 `null`이다.
 - `commentCount`는 댓글 수이다. 투표할 때 적은 의견은 세지 않는다.
 - `isMine`과 `voted`는 내가 쓴 고민인지, 내가 투표했는지이다. 로그인 전에는 항상 `false`이다.
-- `extended`가 `true`이고 `voteCount`가 0인 재판 중 고민은 남은 시간 대신 "24시간 연장"으로 표시한다.
+- `extended`는 마감 때 단독 1위가 없어서 한 번이라도 연장했으면 `true`이고, 끝난 뒤에도 그대로이다. 재판 중이면 남은 시간 앞에 "연장 중"을 붙인다. `closesAt`은 연장된 마감 시각이다.
 
 ### GET /api/cases/today
 
@@ -254,7 +254,7 @@
 
 | 쿼리 | 값 | 기본값 |
 |---|---|---|
-| `status` | `open` 진행 중, `closed` 끝난 사건(판결 완료와 판결 유예) | `open` |
+| `status` | `open` 진행 중, `closed` 끝난 사건(판결 완료와 판결 불가) | `open` |
 | `sort` | `votes` 투표수 순, `latest` 최신순 | `votes` |
 | `category` | `LOVE`, `FRIEND`, `WORK`, `FAMILY` | 없음 (전체) |
 | `page` | 1부터 | `1` |
@@ -318,7 +318,7 @@
 - `NEITHER`로 결정되면 `decision`은 AI가 만든 새 판결이다. AI가 아직 만드는 중이거나 실패했으면 "둘 다 아니다"이다.
 - 표 수 문장("배심원 58명 중 34명이 A를 골랐어요.")은 프론트엔드가 `result`와 `votes`로 만든다.
 - 고민 번호(`2027고민0013`)는 프론트엔드가 `createdAt`의 연도와 `id`로 만든다.
-- `closesAt`이 지났는데 `status`가 `OPEN`이면 마감 처리 중(최대 1분)이다.
+- `closesAt`이 지났는데 `status`가 `OPEN`이면 마감 처리 중(최대 1분)이다. 끝나거나, 연장되어 `closesAt`이 뒤로 밀린다.
 
 에러: `NOT_FOUND`
 

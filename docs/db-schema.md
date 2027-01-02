@@ -68,7 +68,7 @@ erDiagram
 |---|---|
 | `case_category` | `LOVE` 연애, `FRIEND` 친구, `WORK` 일(팀플), `FAMILY` 가족 |
 | `draft_status` | `NEED_MORE` 되묻는 중, `READY` 선택지 확인 중 |
-| `case_status` | `OPEN` 재판 중, `CLOSED` 판결 완료, `DEFERRED` 판결 유예 |
+| `case_status` | `OPEN` 재판 중, `CLOSED` 판결 완료, `DEFERRED` 판결 불가 |
 | `vote_choice` | `A`, `B`, `NEITHER` 둘 다 아니다 |
 
 ## 3. 테이블 상세
@@ -114,14 +114,14 @@ AI 검사에서 거절되거나 위험으로 분류된 글은 저장하지 않�
 | decision | varchar(40) | | 화면에 보이는 최종 결정. `CLOSED`일 때만 값이 있음 |
 | votes_a, votes_b, votes_neither | integer | NOT NULL | 기본값 0 |
 | vote_count | integer | 자동 계산 | 세 값의 합. 정렬과 참여 인원에 사용 |
-| extended | boolean | NOT NULL | 0표로 연장했으면 true |
-| closes_at | timestamptz | NOT NULL | 공개 시각 + 24시간. 연장하면 + 24시간 |
+| extended | boolean | NOT NULL | 단독 1위가 없어서 한 번이라도 연장했으면 true |
+| closes_at | timestamptz | NOT NULL | 공개 시각 + 24시간. 연장하면 연장한 시각 + 12시간이고, 공개 시각 + 72시간을 넘지 않는다 |
 | featured_on | date | UNIQUE | 오늘의 고민으로 뽑힌 날짜(한국 시간). 뽑힌 적 없으면 NULL. UNIQUE라서 하루에 하나만 뽑힌다 |
 | created_at | timestamptz | NOT NULL | 공개 시각 |
 
 `decision`은 마감할 때 이긴 선택지나 "둘 다 아니다"로 채운다. "둘 다 아니다"면 AI가 만든 새 판결로 바꿔 쓰고, AI가 실패하면 그대로 남는다.
 
-판결 유예의 이유는 따로 저장하지 않는다. `vote_count`가 0이면 배심원이 없었던 것이고, 아니면 공동 1위이다.
+판결 불가의 이유는 따로 저장하지 않는다. `vote_count`가 0이면 배심원이 없었던 것이고, 아니면 끝까지 동점이었던 것이다.
 
 ### votes
 
@@ -290,16 +290,30 @@ await db.transaction(async (tx) => {
 
 ### 마감 처리
 
-Nest 스케줄러가 1분마다 실행한다. 처음으로 0표인 고민을 먼저 연장하고, 남은 고민을 한 번에 확정한다. 돌아온 고민 중 `result`가 `NEITHER`인 것만 AI로 새 판결을 만들어 `decision`을 바꾼다. AI가 실패해도 결과는 그대로다.
+Nest 스케줄러가 1분마다 실행한다. 단독 1위가 없는 고민을 먼저 연장하고, 연장할 수 없는 고민을 한 번에 확정한다. 돌아온 고민 중 `result`가 `NEITHER`인 것만 AI로 새 판결을 만들어 `decision`을 바꾼다. AI가 실패해도 결과는 그대로다.
 
-조건이 많아 SQL을 그대로 쓰는 편이 읽기 쉽다. 두 문장을 `` db.execute(sql`...`) ``로 순서대로 실행하고, 돌아온 행은 `rows`에서 읽는다.
+- 0표면 한 번만, 동점이면 공개하고 72시간이 될 때까지 연장한다. 그래서 0표는 36시간, 동점은 72시간쯤에 판결 불가로 끝난다.
+- 연장은 원래 마감 시각이 아니라 처리하는 시각부터 12시간이다. 서버가 꺼져 있었어도 투표할 시간이 남는다. 다만 공개하고 72시간을 넘기지 않는다.
+- 두 문장이 같은 조건(`can_extend`)을 쓴다. 두 문장 사이에 시간이 다 된 고민이 연장 없이 끝나는 일을 막는다.
+
+실제 코드는 `backend/src/cases/closing.service.ts`에 있고, 아래 두 문장을 순서대로 실행한다. 읽기 쉽게 되풀이되는 조건은 이름으로 적었다.
 
 ```sql
--- 1. 처음으로 0표 → 24시간 연장
-UPDATE cases SET extended = true, closes_at = closes_at + interval '24 hours'
-WHERE status = 'OPEN' AND closes_at <= now() AND vote_count = 0 AND NOT extended;
+-- has_winner: 단독 1위가 있다
+--   (votes_a > votes_b AND votes_a > votes_neither)
+--   OR (votes_b > votes_a AND votes_b > votes_neither)
+--   OR (votes_neither > votes_a AND votes_neither > votes_b)
+-- can_extend: 더 연장할 수 있다
+--   NOT has_winner AND created_at + interval '72 hours' > now()
+--   AND (vote_count > 0 OR NOT extended)
 
--- 2. 단독 1위면 판결 완료, 공동 1위면 판결 유예. 연장 후 0표도 0 = 0 = 0이라 판결 유예가 된다
+-- 1. 연장할 수 있으면 12시간 연장
+UPDATE cases SET
+  extended = true,
+  closes_at = LEAST(now() + interval '12 hours', created_at + interval '72 hours')
+WHERE status = 'OPEN' AND closes_at <= now() AND can_extend;
+
+-- 2. 단독 1위면 판결 완료, 아니면 판결 불가
 UPDATE cases SET
   result = (CASE
     WHEN votes_a > votes_b AND votes_a > votes_neither THEN 'A'
@@ -311,13 +325,8 @@ UPDATE cases SET
     WHEN votes_b > votes_a AND votes_b > votes_neither THEN option_b
     WHEN votes_neither > votes_a AND votes_neither > votes_b THEN '둘 다 아니다'
   END,
-  status = (CASE
-    WHEN (votes_a > votes_b AND votes_a > votes_neither)
-      OR (votes_b > votes_a AND votes_b > votes_neither)
-      OR (votes_neither > votes_a AND votes_neither > votes_b) THEN 'CLOSED'
-    ELSE 'DEFERRED'
-  END)::case_status
-WHERE status = 'OPEN' AND closes_at <= now()
+  status = (CASE WHEN has_winner THEN 'CLOSED' ELSE 'DEFERRED' END)::case_status
+WHERE status = 'OPEN' AND closes_at <= now() AND NOT can_extend
 RETURNING id, status, result;
 ```
 

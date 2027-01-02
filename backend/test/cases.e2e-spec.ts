@@ -105,7 +105,7 @@ describe('고민 조회와 투표 (e2e)', () => {
       expect(getIds(res.body)).not.toContain(closed);
     });
 
-    it('끝난 사건을 최근에 끝난 순으로 보내고, 판결 유예도 넣는다', async () => {
+    it('끝난 사건을 최근에 끝난 순으로 보내고, 판결 불가도 넣는다', async () => {
       const first = await createCase({
         status: 'CLOSED',
         result: 'A',
@@ -393,7 +393,10 @@ describe('고민 조회와 투표 (e2e)', () => {
     });
 
     it('시간이 지났거나 끝난 재판은 VOTING_CLOSED', async () => {
-      const late = await createCase({ closesAt: new Date(Date.now() - 1000) });
+      const late = await createCase({
+        closesAt: new Date(Date.now() - 1000),
+        extended: true, // 마감 처리 테스트와 겹쳐도 다시 연장되지 않습니다.
+      });
       const done = await createCase({ status: 'DEFERRED' });
       for (const id of [late, done]) {
         const res = await vote(id, { choice: 'A' }).expect(409);

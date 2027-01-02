@@ -24,6 +24,7 @@ export const caseCategory = pgEnum('case_category', [
   'FAMILY',
 ]);
 export const draftStatus = pgEnum('draft_status', ['NEED_MORE', 'READY']);
+// OPEN: 재판 중 / CLOSED: 판결 완료 / DEFERRED: 판결 불가
 export const caseStatus = pgEnum('case_status', ['OPEN', 'CLOSED', 'DEFERRED']);
 export const voteChoice = pgEnum('vote_choice', ['A', 'B', 'NEITHER']);
 
@@ -96,7 +97,7 @@ export const cases = pgTable(
         (): SQL =>
           sql`${cases.votesA} + ${cases.votesB} + ${cases.votesNeither}`,
       ),
-    // 0표라서 24시간 연장했으면 true
+    // 단독 1위가 없어서 한 번이라도 연장했으면 true
     extended: boolean().notNull().default(false),
     closesAt: timestamp('closes_at', { withTimezone: true })
       .notNull()

@@ -94,6 +94,37 @@ describe('AiService', () => {
     },
   );
 
+  describe('새 판결', () => {
+    const written = { ...concern, optionA: '말한다', optionB: '넘어간다' };
+
+    it('연락처가 있는 의견은 빼고 보낸다', async () => {
+      generateJson.mockResolvedValue({ decision: ' 함께 정한다 ' });
+      await expect(
+        service.writeDecision(written, ['같이 정해요', '010-1234-5678로 연락']),
+      ).resolves.toBe('함께 정한다');
+      expect(generateJson.mock.calls[0][1]).toMatchObject({
+        opinions: ['같이 정해요'],
+      });
+    });
+
+    it('보낼 의견이 없으면 AI를 부르지 않는다', async () => {
+      await expect(
+        service.writeDecision(written, ['010-1234-5678']),
+      ).resolves.toBeNull();
+      expect(generateJson).not.toHaveBeenCalled();
+    });
+
+    it.each([{}, { decision: ' ' }, { decision: '가'.repeat(41) }])(
+      '쓸 수 없는 답은 null로 본다: %j',
+      async (answer) => {
+        generateJson.mockResolvedValue(answer);
+        await expect(
+          service.writeDecision(written, ['같이 정해요']),
+        ).resolves.toBeNull();
+      },
+    );
+  });
+
   it('Google이 내용을 차단하면 접수 불가로 본다', async () => {
     generateJson.mockRejectedValue(new AiBlockedError());
     await expect(service.review(concern, false)).resolves.toEqual({

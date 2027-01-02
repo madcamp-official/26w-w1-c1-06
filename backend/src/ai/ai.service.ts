@@ -3,6 +3,8 @@ import { ApiError } from '../common/api-error.js';
 import type { caseCategory } from '../db/schema.js';
 import { AiBlockedError, GeminiService } from './gemini.service.js';
 import {
+  decisionPrompt,
+  decisionSchema,
   optionsPrompt,
   optionsSchema,
   reviewPrompt,
@@ -42,7 +44,7 @@ export type Review =
   | { outcome: 'NEED_MORE' }
   | Stopped;
 
-const MAX_OPTION_LENGTH = 40;
+const MAX_OPTION_LENGTH = 40; // 새 판결도 같습니다.
 // 전화번호, 이메일, 주민등록번호
 const personalInfo =
   /01\d[-.\s]?\d{3,4}[-.\s]?\d{4}|[\w.+-]+@[\w-]+\.[\w.]+|\d{6}[-\s]?[1-4]\d{6}/;
@@ -108,6 +110,23 @@ export class AiService {
     return { verdictA: verdictA.trim(), verdictB: verdictB.trim() };
   }
 
+  // AI-4: "둘 다 아니다"를 고른 배심원의 의견을 모아 새 판결 한 줄을 씁니다. 쓸 수 없으면 null입니다.
+  async writeDecision(
+    concern: ConcernWithOptions,
+    opinions: string[],
+  ): Promise<string | null> {
+    const safeOpinions = opinions.filter((text) => !personalInfo.test(text));
+    if (safeOpinions.length === 0) return null;
+
+    const { decision } = await this.ask(decisionPrompt, decisionSchema, {
+      ...toInput(concern),
+      opinions: safeOpinions,
+    });
+    return isFilled(decision) && decision.trim().length <= MAX_OPTION_LENGTH
+      ? decision.trim()
+      : null;
+  }
+
   private async ask(
     prompt: string,
     schema: object,
@@ -117,7 +136,7 @@ export class AiService {
       return await this.gemini.generateJson(prompt, input, schema);
     } catch (error) {
       if (!(error instanceof AiBlockedError)) throw error;
-      // 판결문에는 outcome이 없어 AI_UNAVAILABLE이 되고, 검사에서는 접수 불가가 됩니다.
+      // 검사에서는 접수 불가, 판결문에서는 AI_UNAVAILABLE, 새 판결에서는 null이 됩니다.
       return { outcome: 'REJECTED', reason: 'PROHIBITED' };
     }
   }
