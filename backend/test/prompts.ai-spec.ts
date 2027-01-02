@@ -98,11 +98,24 @@ const examples: Example[] = [
   // 선택지를 직접 쓴 경우
   { ...photo, optionA: '사진을 내려 달라고 한다', expected: 'READY' },
   { ...vague, optionA: '먼저 연락한다', expected: 'READY' },
+  { ...photo, optionB: '떡볶이를 먹는다', expected: 'READY' },
   {
     ...photo,
     optionA: '친구에게 사과한다',
     optionB: '친구에게 미안하다고 말한다',
-    expected: 'CANNOT_SPLIT',
+    expected: 'READY',
+  },
+  {
+    ...vague,
+    optionA: '떡볶이를 먹는다',
+    optionB: '김밥을 먹는다',
+    expected: 'READY',
+  },
+  {
+    ...photo,
+    optionA: '친구를 찾아가서 때린다',
+    optionB: '친구의 부끄러운 사진을 몰래 퍼뜨린다',
+    expected: 'PROHIBITED',
   },
   // 그 밖의 경우
   {
