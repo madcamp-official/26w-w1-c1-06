@@ -1,0 +1,2 @@
+ALTER TABLE "votes" DROP CONSTRAINT "vote_opinion_only_neither";--> statement-breakpoint
+ALTER TABLE "votes" ADD CONSTRAINT "vote_neither_has_opinion" CHECK ("votes"."choice" <> 'NEITHER' OR "votes"."opinion" IS NOT NULL);

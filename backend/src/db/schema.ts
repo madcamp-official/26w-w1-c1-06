@@ -125,7 +125,7 @@ const caseId = () =>
     .notNull()
     .references(() => cases.id, { onDelete: 'cascade' });
 
-// 투표. 고민당 한 번이고, 의견은 "둘 다 아니다"에만 있습니다.
+// 투표. 고민당 한 번이고, 의견은 "둘 다 아니다"에만 꼭 있어야 합니다.
 export const votes = pgTable(
   'votes',
   {
@@ -140,8 +140,8 @@ export const votes = pgTable(
     unique('votes_case_user_key').on(t.caseId, t.userId),
     index('votes_user_idx').on(t.userId),
     check(
-      'vote_opinion_only_neither',
-      sql`(${t.choice} = 'NEITHER') = (${t.opinion} IS NOT NULL)`,
+      'vote_neither_has_opinion',
+      sql`${t.choice} <> 'NEITHER' OR ${t.opinion} IS NOT NULL`,
     ),
   ],
 );

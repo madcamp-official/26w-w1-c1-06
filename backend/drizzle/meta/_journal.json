@@ -15,6 +15,13 @@
       "when": 1798801377735,
       "tag": "0001_merge_verdicts_into_cases",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798866546748,
+      "tag": "0002_allow_opinion_on_all_votes",
+      "breakpoints": true
     }
   ]
 }
