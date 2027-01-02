@@ -1,52 +1,60 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiError, deleteCase, getCase, getComments } from "@/lib/api";
-import { isClosing, toCaseNumber, voteKeys } from "@/lib/trial";
+import { showToast } from "@/lib/toast";
+import { getRefetchInterval, toCaseNumber, voteKeys } from "@/lib/trial";
 import type { CaseComment, CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
 import { Button, ButtonLink } from "./button";
 import { CategoryChip } from "./chip";
 import { CommentSection } from "./comment-section";
+import type { ListState } from "./concern-card";
 import { ConfirmDialog } from "./confirm-dialog";
 import { JudgeCard } from "./judge-card";
 import { JuryPanel } from "./jury-panel";
 import { NoticeCard } from "./notice-card";
-import { PageMain, PageTitle } from "./page-main";
+import { PageMain, PageTitle, SectionTitle } from "./page-main";
 import { PageStatus } from "./page-status";
 import { Stamp } from "./stamp";
 
 export function ConcernDetail({ id }: { id: number }) {
-  const now = useNow();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["case", id],
     queryFn: () => getCase(id),
-    // 마감 직후에는 결과가 나올 때까지 10초마다 다시 확인합니다.
     refetchInterval: ({ state }) =>
-      state.data && isClosing(state.data, Date.now()) ? 10_000 : false,
+      getRefetchInterval(state.data ? [state.data] : []),
   });
   const concern = query.data;
+  const now = useNow(concern && [concern]);
   const comments = useQuery({
     queryKey: ["case", id, "comments"],
     queryFn: () => getComments(id),
     enabled: Boolean(concern?.viewer.canSeeResult),
   });
 
+  // 보는 사이에 재판이 끝나거나 연장되면 댓글과 목록도 새로 받습니다.
+  const closesAt = concern?.closesAt;
+  const status = concern?.status;
+  const previous = useRef({ closesAt, status });
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = { closesAt, status };
+    if (!before.status) return;
+    if (before.status === status && before.closesAt === closesAt) return;
+    void queryClient.invalidateQueries({ queryKey: ["case", id, "comments"] });
+    void queryClient.invalidateQueries({ queryKey: ["cases"] });
+  }, [queryClient, id, closesAt, status]);
+
   if (isNotFound(query.error)) return <ConcernNotFound />;
   if (!concern) return <PageStatus queries={[query]} />;
 
   return (
     <PageMain>
-      <div className="grid gap-x-9 gap-y-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:grid-rows-[auto_1fr]">
         <article className="flex min-w-0 flex-col gap-4">
-          <Link
-            to={
-              concern.status === "OPEN" ? "/concerns" : "/concerns?status=closed"
-            }
-            className="self-start leading-[27px] font-medium text-ink-soft hover:text-ink"
-          >
-            ← 고민 목록
-          </Link>
+          <BackToList isOpen={concern.status === "OPEN"} />
           <div className="flex items-center gap-3">
             <CategoryChip category={concern.category} />
             <span className="text-[15px] leading-6 text-ink-soft">
@@ -67,10 +75,10 @@ export function ConcernDetail({ id }: { id: number }) {
             />
           )}
 
-          <h2 className="pt-2 text-2xl leading-[34px] font-bold">
-            두 재판관의 판결
-          </h2>
-          <div className="grid gap-[18px] sm:grid-cols-2">
+          <div className="pt-3">
+            <SectionTitle>두 재판관의 판결</SectionTitle>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
             <JudgeCard
               side="A"
               option={concern.optionA}
@@ -84,7 +92,7 @@ export function ConcernDetail({ id }: { id: number }) {
           </div>
         </article>
 
-        <aside className="flex flex-col gap-4 lg:row-span-2">
+        <aside className="flex flex-col gap-6 lg:row-span-2">
           <JuryPanel concern={concern} now={now} />
           {concern.viewer.isAuthor && <DeleteButton id={id} />}
         </aside>
@@ -92,6 +100,30 @@ export function ConcernDetail({ id }: { id: number }) {
         <CommentSection concern={concern} query={comments} />
       </div>
     </PageMain>
+  );
+}
+
+// 목록에서 들어왔으면 뒤로 가서 고른 조건, 더 본 고민, 스크롤 위치가 그대로 남습니다.
+function BackToList({ isOpen }: { isOpen: boolean }) {
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const listPath = (state as ListState | null)?.listPath;
+
+  return (
+    <Link
+      to={listPath ?? (isOpen ? "/concerns" : "/concerns?status=closed")}
+      onClick={(event) => {
+        // 새 탭으로 열 때는 링크 그대로 둡니다.
+        if (!listPath || event.metaKey || event.ctrlKey || event.shiftKey) {
+          return;
+        }
+        event.preventDefault();
+        void navigate(-1);
+      }}
+      className="self-start leading-[27px] font-medium text-ink-soft hover:text-ink"
+    >
+      ← 고민 목록
+    </Link>
   );
 }
 
@@ -137,12 +169,12 @@ function FinalDecision({
       : [];
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-5 rounded-[20px] border-2 border-stamp px-6 py-[26px]">
+    <section className="flex flex-wrap items-center justify-between gap-5 rounded-[14px] border-3 border-ink bg-white px-6 py-[26px] shadow-card">
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-1.5">
         <h2 className="text-[15px] leading-6 font-bold text-stamp">
           배심원 최종 결정
         </h2>
-        <p className="text-2xl leading-[34px] font-bold">{concern.decision}</p>
+        <p className="font-title text-[32px] leading-10">{concern.decision}</p>
         <p className="leading-[27px]">
           배심원 {concern.voteCount}명 중 {votes[voteKeys[result]]}명이{" "}
           {resultTexts[result]} 골랐어요.
@@ -170,6 +202,7 @@ function DeleteButton({ id }: { id: number }) {
     mutationFn: () => deleteCase(id),
     onSuccess: async () => {
       await navigate("/my");
+      showToast("고민을 삭제했어요.");
       queryClient.removeQueries({ queryKey: ["case", id] });
       await queryClient.invalidateQueries({ queryKey: ["cases"] });
     },

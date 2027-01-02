@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import { Button, ButtonLink } from "@/components/button";
+import { NoticeCard } from "@/components/notice-card";
 import { LoginBox } from "@/components/login-box";
 import { ConcernForm } from "@/components/new-concern/concern-form";
 import { ConfirmOptions } from "@/components/new-concern/confirm-options";
@@ -11,7 +13,7 @@ import {
 } from "@/components/new-concern/results";
 import { PageMain } from "@/components/page-main";
 import { PageStatus } from "@/components/page-status";
-import { answerDraft, ApiError, publishDraft, submitDraft } from "@/lib/api";
+import { answerDraft, ApiError, publishDraft, submitDraft, USE_MOCK } from "@/lib/api";
 import {
   clearDraft,
   emptyDraft,
@@ -19,38 +21,54 @@ import {
   loadDraft,
   saveDraft,
   type CheckedOptions,
+  type Question,
 } from "@/lib/draft";
+import { showToast } from "@/lib/toast";
 import { maxLengths, type DraftInput, type ReviewResult } from "@/lib/types";
 import { useUser } from "@/lib/use-user";
 
 // 접수는 한 주소 안에서 단계만 바뀝니다. 그래서 "이전"을 눌러도 쓴 내용이 남아 있습니다.
 type Step =
   | { name: "form" }
-  | { name: "ask"; draftId: number }
+  | ({ name: "ask" } & Question)
   | ({ name: "confirm" } & CheckedOptions)
   | { name: "stopped"; reason: StopReason };
 
 // 고민 접수 화면 (주소: /concerns/new)
 export function NewConcernPage() {
+  const user = useUser();
+  if (!user.data) return <PageStatus queries={[user]} />;
+  if (!user.data.user) return <LoginBox next="/concerns/new" />;
+  return <DraftEditor key={user.data.user.id} userId={user.data.user.id} />;
+}
+
+function DraftEditor({ userId }: { userId: number }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const user = useUser();
-  const [saved] = useState(loadDraft);
+  const [publishUncertain, setPublishUncertain] = useState(false);
+  const [publishedId, setPublishedId] = useState<number | null>(null);
+  const [saved] = useState(() => loadDraft(userId));
   const [draft, setDraft] = useState(saved.draft);
-  const [step, setStep] = useState<Step>(
-    saved.options ? { name: "confirm", ...saved.options } : { name: "form" },
-  );
+  const [step, setStep] = useState<Step>(() => {
+    if (saved.options) return { name: "confirm", ...saved.options };
+    if (saved.question) return { name: "ask", ...saved.question };
+    return { name: "form" };
+  });
   const [isRestored, setIsRestored] = useState(!isEmptyDraft(saved.draft));
   const [isExpired, setIsExpired] = useState(false);
 
-  // 내용이 바뀔 때마다 저장합니다. 선택지 확인 단계가 아니면 양식부터 다시 시작합니다.
+  // 내용이 바뀔 때마다 저장합니다. 되묻기와 선택지 확인은 새로고침해도 그 단계에서 이어집니다.
   useEffect(() => {
     const options =
       step.name === "confirm"
         ? { draftId: step.draftId, a: step.a, b: step.b }
         : null;
-    saveDraft({ draft, options });
-  }, [draft, step]);
+    const question =
+      step.name === "ask"
+        ? { draftId: step.draftId, answer: step.answer }
+        : null;
+    saveDraft(userId, { draft, options, question });
+  }, [userId, draft, step]);
 
   const submit = useMutation({
     mutationFn: submitDraft,
@@ -58,11 +76,14 @@ export function NewConcernPage() {
     onSuccess: (review) => showReview(review),
   });
   const answer = useMutation({
-    mutationFn: ({ draftId, text }: { draftId: number; text: string }) =>
-      answerDraft(draftId, text),
+    mutationFn: ({ draftId, answer }: Question) => answerDraft(draftId, answer),
     onSuccess: (review) => showReview(review, true),
-    onError: (error) => {
-      if (isDraftGone(error)) startOver();
+    onError: (error, { answer }) => {
+      if (!isDraftGone(error)) return;
+      // 서버에 물어본 고민이 없습니다. 쓴 답을 잃지 않게 고민 내용 뒤에 붙입니다.
+      const body = `${draft.body.trim()}\n${answer}`;
+      if (body.length <= maxLengths.body) setDraft({ ...draft, body });
+      startOver();
     },
   });
   const publish = useMutation({
@@ -70,14 +91,11 @@ export function NewConcernPage() {
       publishDraft(draftId, { optionA: a.text, optionB: b.text }),
     onSuccess: (result) => {
       if ("caseId" in result) {
-        clearDraft();
+        clearDraft(userId);
         return queryClient.invalidateQueries({ queryKey: ["cases"] });
       }
     },
   });
-
-  if (!user.data) return <PageStatus queries={[user]} />;
-  if (!user.data.user) return <LoginBox next="/concerns/new" />;
 
   function goTo(next: Step) {
     setStep(next);
@@ -102,7 +120,7 @@ export function NewConcernPage() {
   // AI 검사 결과에 맞는 단계로 갑니다.
   function showReview(review: ReviewResult, isAfterAnswer = false) {
     if (review.outcome === "NEED_MORE") {
-      goTo({ name: "ask", draftId: review.draftId });
+      goTo({ name: "ask", draftId: review.draftId, answer: "" });
     } else if (review.outcome === "CRISIS") {
       goTo({ name: "stopped", reason: "CRISIS" });
     } else if (review.outcome === "REJECTED") {
@@ -148,7 +166,12 @@ export function NewConcernPage() {
     publish.mutate(options, {
       onSuccess: (result) => {
         if ("caseId" in result) {
+          if (!USE_MOCK) {
+            setPublishedId(result.caseId);
+            return;
+          }
           void navigate(`/concerns/${result.caseId}`);
+          showToast("재판이 열렸어요. 24시간 동안 투표를 받아요.");
           return;
         }
         // 고친 선택지가 통과하지 못했습니다. "다시 쓰기"를 위해 쓴 선택지를 남깁니다.
@@ -156,9 +179,40 @@ export function NewConcernPage() {
         showReview(result);
       },
       onError: (error) => {
-        if (isDraftGone(error)) startOver(options);
+        if (isDraftGone(error)) {
+          setPublishUncertain(true);
+        }
       },
     });
+  }
+
+  if (publishUncertain) {
+    return (
+      <PageMain>
+        <NoticeCard title="공개 여부를 확인할 수 없어요" description="이미 공개됐거나 다른 창에서 초안이 바뀌었을 수 있어요.">
+          <ButtonLink to="/">홈으로 가기</ButtonLink>
+          <Button
+            variant="light"
+            onClick={() => {
+              setPublishUncertain(false);
+              if (step.name === "confirm") startOver(step);
+            }}
+          >
+            작성 내용으로 돌아가기
+          </Button>
+        </NoticeCard>
+      </PageMain>
+    );
+  }
+
+  if (publishedId !== null) {
+    return (
+      <PageMain>
+        <NoticeCard title="재판이 열렸어요" description={`사건 번호 ${publishedId}번으로 공개됐어요.`}>
+          <ButtonLink to="/">홈으로 가기</ButtonLink>
+        </NoticeCard>
+      </PageMain>
+    );
   }
 
   return (
@@ -183,7 +237,11 @@ export function NewConcernPage() {
       )}
       {step.name === "ask" && (
         <AskAgain
-          onAnswer={(text) => answer.mutate({ draftId: step.draftId, text })}
+          answer={step.answer}
+          onChange={(text) => setStep({ ...step, answer: text })}
+          onSubmit={() =>
+            answer.mutate({ draftId: step.draftId, answer: step.answer.trim() })
+          }
           isChecking={answer.isPending}
           error={answer.error?.message ?? ""}
         />
@@ -205,7 +263,7 @@ export function NewConcernPage() {
         <Stopped
           reason={step.reason}
           onRewrite={() => goTo({ name: "form" })}
-          onLeave={clearDraft}
+          onLeave={() => clearDraft(userId)}
         />
       )}
     </PageMain>

@@ -6,6 +6,7 @@ import { PageMain, PageTitle } from "@/components/page-main";
 import { CardsStatus, PageStatus } from "@/components/page-status";
 import { Pills } from "@/components/pills";
 import { getMyCases, getMyVotes } from "@/lib/api";
+import { getRefetchInterval } from "@/lib/trial";
 import { useNow } from "@/lib/use-now";
 import { useUser } from "@/lib/use-user";
 
@@ -18,14 +19,16 @@ const tabs: { value: Tab; label: string }[] = [
 
 // 내 활동 화면 (주소: /my)
 export function MyPage() {
-  const now = useNow();
   const [tab, setTab] = useState<Tab>("written");
   const user = useUser();
   const query = useQuery({
     queryKey: ["cases", "my", tab],
     queryFn: tab === "written" ? getMyCases : getMyVotes,
     enabled: Boolean(user.data?.user),
+    refetchInterval: ({ state }) =>
+      getRefetchInterval(state.data?.items ?? []),
   });
+  const now = useNow(query.data?.items);
 
   if (!user.data) return <PageStatus queries={[user]} />;
   if (!user.data.user) return <LoginBox next="/my" />;

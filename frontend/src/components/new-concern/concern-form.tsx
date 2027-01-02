@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ConcernDraft } from "@/lib/draft";
+import { isSameOption, sameOptionError } from "@/lib/draft";
 import { categories, categoryLabels, maxLengths } from "@/lib/types";
 import { Button } from "../button";
 import { ConfirmDialog } from "../confirm-dialog";
@@ -49,11 +50,13 @@ export function ConcernForm({
     category: draft.category ? "" : "카테고리를 골라 주세요.",
     title: draft.title.trim() ? "" : "제목을 적어 주세요.",
     body: draft.body.trim() ? "" : "고민 내용을 적어 주세요.",
+    options: isSameOption(draft.optionA, draft.optionB) ? sameOptionError : "",
   };
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (errors.category || errors.title || errors.body) {
+    if (isChecking) return;
+    if (Object.values(errors).some(Boolean)) {
       setShowErrors(true);
       return;
     }
@@ -65,109 +68,115 @@ export function ConcernForm({
       <form onSubmit={handleSubmit} className="flex min-w-0 flex-col gap-5">
         <PageTitle>고민 접수</PageTitle>
 
-        {isRestored && (
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-2xl bg-surface px-5 py-3.5 leading-[27px]">
-            <p>쓰던 내용을 불러왔어요.</p>
-            <button
-              type="button"
-              className="font-bold underline underline-offset-4"
-              onClick={() => setIsClearing(true)}
-            >
-              지우고 새로 쓰기
-            </button>
-          </div>
-        )}
-        {isClearing && (
-          <ConfirmDialog
-            title="쓰던 내용을 지울까요?"
-            description="지우면 되돌릴 수 없어요."
-            cancelText="계속 쓰기"
-            confirmText="지우기"
-            onCancel={() => setIsClearing(false)}
-            onConfirm={() => {
-              onClear();
-              setShowErrors(false);
-              setIsClearing(false);
-            }}
-          />
-        )}
-
-        <div className="flex flex-col gap-[7px]">
-          <p className="text-[15px] leading-6 font-bold">카테고리</p>
-          <Pills
-            label="카테고리"
-            options={categoryOptions}
-            selected={draft.category}
-            onSelect={(category) => onChange({ ...draft, category })}
-          />
-          {showErrors && errors.category && (
-            <ErrorText>{errors.category}</ErrorText>
+        <fieldset disabled={isChecking} className="flex min-w-0 flex-col gap-5">
+          {isRestored && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-[14px] border-3 border-ink bg-surface px-5 py-3.5 leading-[27px]">
+              <p>쓰던 내용을 불러왔어요.</p>
+              <button
+                type="button"
+                className="font-bold underline underline-offset-4"
+                onClick={() => setIsClearing(true)}
+              >
+                지우고 새로 쓰기
+              </button>
+            </div>
           )}
-        </div>
-
-        <Field
-          label="제목"
-          value={draft.title}
-          onChange={(title) => onChange({ ...draft, title })}
-          placeholder="한 줄로 적어 주세요"
-          maxLength={maxLengths.title}
-          error={showErrors ? errors.title : ""}
-        />
-        <Field
-          label="고민 내용"
-          rows={6}
-          value={draft.body}
-          onChange={(body) => onChange({ ...draft, body })}
-          placeholder="무슨 일이 있었는지 적어 주세요. 실명이나 연락처는 적지 마세요."
-          maxLength={maxLengths.body}
-          error={showErrors ? errors.body : ""}
-        />
-
-        <div className="flex flex-col gap-[7px]">
-          <p className="text-[15px] leading-6 font-bold">선택지</p>
-          <p className="text-[15px] leading-6 text-ink-soft">
-            둘 다 써도, 하나만 써도, 비워 둬도 돼요.{" "}
-            <span aria-live="polite" className="font-bold text-ink">
-              {getOptionHint(draft)}
-            </span>
-          </p>
-        </div>
-        <div className="grid gap-3.5 sm:grid-cols-2">
-          <div className="rounded-2xl bg-side-a-soft p-[18px]">
-            <Field
-              label="선택지 A (안 써도 돼요)"
-              rows={2}
-              value={draft.optionA}
-              onChange={(optionA) => onChange({ ...draft, optionA })}
-              placeholder="예: 이름을 뺀다"
-              maxLength={maxLengths.option}
+          {isClearing && (
+            <ConfirmDialog
+              title="쓰던 내용을 지울까요?"
+              description="지우면 되돌릴 수 없어요."
+              cancelText="계속 쓰기"
+              confirmText="지우기"
+              onCancel={() => setIsClearing(false)}
+              onConfirm={() => {
+                onClear();
+                setShowErrors(false);
+                setIsClearing(false);
+              }}
             />
-          </div>
-          <div className="rounded-2xl bg-side-b-soft p-[18px]">
-            <Field
-              label="선택지 B (안 써도 돼요)"
-              rows={2}
-              value={draft.optionB}
-              onChange={(optionB) => onChange({ ...draft, optionB })}
-              placeholder="예: 이름을 남긴다"
-              maxLength={maxLengths.option}
-            />
-          </div>
-        </div>
+          )}
 
-        {error && <ErrorText>{error}</ErrorText>}
-        {isChecking && (
-          <p role="status" className="leading-[27px] text-ink-soft">
-            고민을 살펴보고 있어요.
-          </p>
-        )}
-        <Button type="submit" disabled={isChecking} className="w-[180px]">
-          {isChecking ? "확인하는 중" : "고민 접수하기"}
-        </Button>
+          <div className="flex flex-col gap-[7px]">
+            <p className="text-[15px] leading-6 font-bold">카테고리</p>
+            <Pills
+              label="카테고리"
+              options={categoryOptions}
+              selected={draft.category}
+              onSelect={(category) => onChange({ ...draft, category })}
+            />
+            {showErrors && errors.category && (
+              <ErrorText>{errors.category}</ErrorText>
+            )}
+          </div>
+
+          <Field
+            label="제목"
+            value={draft.title}
+            onChange={(title) => onChange({ ...draft, title })}
+            placeholder="한 줄로 적어 주세요"
+            maxLength={maxLengths.title}
+            error={showErrors ? errors.title : ""}
+          />
+          <Field
+            label="고민 내용"
+            rows={6}
+            value={draft.body}
+            onChange={(body) => onChange({ ...draft, body })}
+            placeholder="무슨 일이 있었는지 적어 주세요. 실명이나 연락처는 적지 마세요."
+            maxLength={maxLengths.body}
+            error={showErrors ? errors.body : ""}
+          />
+
+          <div className="flex flex-col gap-[7px]">
+            <p className="text-[15px] leading-6 font-bold">선택지</p>
+            <p className="text-[15px] leading-6 text-ink-soft">
+              둘 다 써도, 하나만 써도, 비워 둬도 돼요.{" "}
+              <span aria-live="polite" className="font-bold text-ink">
+                {getOptionHint(draft)}
+              </span>
+            </p>
+          </div>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div className="rounded-[14px] border-3 border-ink bg-side-a-soft p-[18px]">
+              <Field
+                label="선택지 A (안 써도 돼요)"
+                rows={2}
+                value={draft.optionA}
+                onChange={(optionA) => onChange({ ...draft, optionA })}
+                placeholder="예: 이름을 뺀다"
+                maxLength={maxLengths.option}
+              />
+            </div>
+            <div className="rounded-[14px] border-3 border-ink bg-side-b-soft p-[18px]">
+              <Field
+                label="선택지 B (안 써도 돼요)"
+                rows={2}
+                value={draft.optionB}
+                onChange={(optionB) => onChange({ ...draft, optionB })}
+                placeholder="예: 이름을 남긴다"
+                maxLength={maxLengths.option}
+              />
+            </div>
+          </div>
+
+          {showErrors && errors.options && (
+            <ErrorText>{errors.options}</ErrorText>
+          )}
+
+          {error && <ErrorText>{error}</ErrorText>}
+          {isChecking && (
+            <p role="status" className="leading-[27px] text-ink-soft">
+              고민을 살펴보고 있어요.
+            </p>
+          )}
+          <Button type="submit" disabled={isChecking} className="w-[180px]">
+            {isChecking ? "확인하는 중" : "고민 접수하기"}
+          </Button>
+        </fieldset>
       </form>
 
-      <aside className="flex flex-col gap-3 rounded-2xl bg-surface p-[22px] text-[15px] leading-6">
-        <h2 className="text-[19px] leading-7 font-bold">
+      <aside className="flex flex-col gap-3 rounded-[14px] border-3 border-ink bg-surface p-[22px] text-[15px] leading-6">
+        <h2 className="font-title text-2xl leading-8">
           접수하면 이렇게 돼요
         </h2>
         <p>

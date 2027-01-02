@@ -3,6 +3,7 @@ import { Layout } from "@/components/layout";
 import { restoreReturnPath } from "@/lib/login-return";
 import { ConcernListPage } from "@/pages/concern-list-page";
 import { ConcernPage } from "@/pages/concern-page";
+import { ErrorPage } from "@/pages/error-page";
 import { HealthPage } from "@/pages/health-page";
 import { HomePage } from "@/pages/home-page";
 import { LoginPage } from "@/pages/login-page";
@@ -18,6 +19,7 @@ restoreReturnPath();
 export const router = createBrowserRouter([
   {
     Component: Layout,
+    ErrorBoundary: ErrorPage,
     children: [
       { path: "/", Component: HomePage },
       { path: "/mock", Component: MockTrialPage },

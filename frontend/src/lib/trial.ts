@@ -27,6 +27,15 @@ export function isClosing(trial: Trial, now: number): boolean {
   return trial.status === "OPEN" && now >= Date.parse(trial.closesAt);
 }
 
+// 마감 직후인 고민이 있으면 결과가 나올 때까지 10초마다 다시 불러옵니다.
+export function getRefetchInterval(
+  trials: Trial[],
+  otherwise: number | false = false,
+): number | false {
+  const now = Date.now();
+  return trials.some((trial) => isClosing(trial, now)) ? 10_000 : otherwise;
+}
+
 // 아직 한 표도 없어서 24시간을 연장한 재판입니다.
 export function isWaiting(trial: Trial): boolean {
   return trial.status === "OPEN" && trial.extended && trial.voteCount === 0;

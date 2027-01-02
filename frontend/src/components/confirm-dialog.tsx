@@ -41,10 +41,10 @@ export function ConfirmDialog({
         event.preventDefault();
         if (!isBusy) onCancel();
       }}
-      className="m-auto w-[calc(100%-48px)] max-w-[440px] rounded-[20px] bg-white p-7 text-ink shadow-card backdrop:bg-ink/45"
+      className="m-auto w-[calc(100%-48px)] max-w-[440px] rounded-[14px] border-3 border-ink bg-white p-7 text-ink shadow-card backdrop:bg-ink/45"
     >
       <div className="flex flex-col gap-3.5">
-        <h2 className="text-2xl leading-[34px] font-bold">{title}</h2>
+        <h2 className="font-title text-[28px] leading-9">{title}</h2>
         {children}
         <p className="leading-[27px] text-ink-soft">{description}</p>
         {error && <ErrorText>{error}</ErrorText>}

@@ -6,6 +6,7 @@ import {
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { addComment } from "@/lib/api";
+import { showToast } from "@/lib/toast";
 import { isClosing } from "@/lib/trial";
 import { maxLengths, type CaseComment, type CaseDetail } from "@/lib/types";
 import { useNow } from "@/lib/use-now";
@@ -14,6 +15,7 @@ import { Button, ButtonLink } from "./button";
 import { ChoiceChip } from "./chip";
 import { ErrorText, Field } from "./field";
 import { Locked } from "./locked";
+import { SectionTitle } from "./page-main";
 
 // 화면에 보이는 부분
 type CommentText = Pick<CaseComment, "nickname" | "choice" | "body">;
@@ -33,17 +35,19 @@ export function CommentSection({
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <h2 className="text-2xl leading-[34px] font-bold">
-        의견과 댓글 {concern.commentCount}
-      </h2>
+      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
       {user.data?.user && <CommentForm concernId={concern.id} />}
       {user.data?.user === null && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
           <p className="leading-[27px]">댓글은 로그인해야 쓸 수 있어요.</p>
           <ButtonLink to={`/login?next=${pathname}`}>로그인하기</ButtonLink>
         </div>
       )}
-      {query.data ? (
+      {query.data?.items.length === 0 ? (
+        <p className="py-4 leading-[27px] text-ink-soft">
+          아직 의견과 댓글이 없어요.
+        </p>
+      ) : query.data ? (
         <ul>
           {query.data.items.map((comment) => (
             <CommentItem
@@ -70,7 +74,7 @@ export function CommentSection({
 
 export function CommentItem({ comment }: { comment: CommentText }) {
   return (
-    <li className="flex items-start gap-3.5 border-b border-line py-4">
+    <li className="flex items-start gap-3.5 border-b-2 border-ink py-4">
       {comment.choice && <ChoiceChip choice={comment.choice} />}
       <div className="min-w-0">
         <p className="text-[15px] leading-6 font-bold">{comment.nickname}</p>
@@ -100,7 +104,7 @@ const previewComments: CommentText[] = [
 ];
 
 function LockedComments({ concern }: { concern: CaseDetail }) {
-  const now = useNow();
+  const now = useNow([concern]);
   const hasComments = concern.commentCount > 0;
   const message = isClosing(concern, now) ? (
     <p className="font-bold">잠시 뒤에 비율과 댓글이 열려요.</p>
@@ -119,9 +123,7 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
 
   return (
     <section className="flex min-w-0 flex-col gap-2 py-2">
-      <h2 className="text-2xl leading-[34px] font-bold">
-        의견과 댓글 {concern.commentCount}
-      </h2>
+      <SectionTitle>의견과 댓글 {concern.commentCount}</SectionTitle>
       {hasComments ? (
         <Locked
           preview={
@@ -132,12 +134,12 @@ function LockedComments({ concern }: { concern: CaseDetail }) {
             </ul>
           }
         >
-          <div className="rounded-2xl bg-white px-6 py-4 leading-[27px] shadow-card">
+          <div className="rounded-[14px] border-3 border-ink bg-white px-6 py-4 leading-[27px] shadow-card">
             {message}
           </div>
         </Locked>
       ) : (
-        <div className="rounded-2xl bg-surface px-5 py-[30px] text-center leading-[27px]">
+        <div className="rounded-[14px] border-3 border-ink bg-surface px-5 py-[30px] text-center leading-[27px]">
           {message}
         </div>
       )}
@@ -150,8 +152,11 @@ function CommentForm({ concernId }: { concernId: number }) {
   const [text, setText] = useState("");
   const save = useMutation({
     mutationFn: (body: string) => addComment(concernId, body),
-    onSuccess: async () => {
-      setText("");
+    onSuccess: async (_, submitted) => {
+      setText((current) => current.trim() === submitted ? "" : current);
+      showToast("댓글을 남겼어요.");
+      // 홈과 목록 카드의 댓글 수도 다음에 볼 때 새로 받습니다.
+      void queryClient.invalidateQueries({ queryKey: ["cases"] });
       await queryClient.invalidateQueries({ queryKey: ["case", concernId] });
     },
   });
@@ -175,7 +180,7 @@ function CommentForm({ concernId }: { concernId: number }) {
       />
       <Button
         type="submit"
-        disabled={save.isPending}
+        disabled={save.isPending || text.trim() === ""}
         className="my-[18px] w-[140px]"
       >
         {save.isPending ? "남기는 중" : "댓글 남기기"}

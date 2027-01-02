@@ -1,5 +1,5 @@
 const inputStyle =
-  "w-full rounded-[13px] border border-line-strong bg-white px-3.5 py-3 leading-[27px] placeholder:text-ink-soft";
+  "w-full rounded-[10px] border-2 border-ink bg-white px-3.5 py-3 leading-[27px] placeholder:text-ink-soft";
 
 // 이름표가 붙은 입력칸입니다. rows를 넘기면 여러 줄 입력칸이 됩니다.
 export function Field({

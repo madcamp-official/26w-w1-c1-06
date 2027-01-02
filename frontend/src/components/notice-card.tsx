@@ -13,13 +13,13 @@ export function NoticeCard({
   children?: React.ReactNode;
 }) {
   return (
-    <section className="flex w-full flex-col gap-3.5 rounded-[20px] border border-line bg-white p-6">
+    <section className="flex w-full flex-col gap-3.5 rounded-[14px] border-3 border-ink bg-white p-6 shadow-card">
       {chip && (
         <div>
           <Chip>{chip}</Chip>
         </div>
       )}
-      <h2 className="text-[19px] leading-7 font-bold">{title}</h2>
+      <h2 className="font-title text-2xl leading-8">{title}</h2>
       <p className="leading-[27px] text-ink-soft">{description}</p>
       {children}
     </section>

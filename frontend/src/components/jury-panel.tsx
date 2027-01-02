@@ -33,7 +33,7 @@ export function JuryPanel({
   }
   if (status === "DEFERRED") {
     return (
-      <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-col gap-6">
         <NoticeCard
           title="표가 똑같이 갈렸어요"
           description="가장 많은 표를 받은 선택이 둘 이상이라 판결을 유예했어요."
@@ -79,7 +79,7 @@ export function JuryPanel({
   if (viewer.isAuthor) {
     return (
       <PanelCard concern={concern} now={now}>
-        <h2 className="text-[19px] leading-7 font-bold">
+        <h2 className="font-title text-2xl leading-8">
           내 고민에는 투표할 수 없어요
         </h2>
         <p className="leading-[27px] text-ink-soft">
@@ -99,7 +99,7 @@ export function JuryPanel({
       )}
       {voteCount > 0 && (
         <>
-          <hr className="my-1 border-line" />
+          <hr className="my-1 border-t-2 border-dashed border-ink" />
           <LockedJuryBar />
         </>
       )}
@@ -112,7 +112,7 @@ function ResultCard({ concern, now }: { concern: CaseDetail; now: number }) {
 
   return (
     <PanelCard concern={concern} now={now}>
-      <h2 className="text-[19px] leading-7 font-bold">배심원의 선택</h2>
+      <h2 className="font-title text-2xl leading-8">배심원의 선택</h2>
       {concern.votes && <JuryBar votes={concern.votes} />}
       {myChoice && <MyVote choice={myChoice} />}
     </PanelCard>
@@ -120,19 +120,17 @@ function ResultCard({ concern, now }: { concern: CaseDetail; now: number }) {
 }
 
 const myVoteStyles = {
-  A: { box: "bg-side-a-soft", title: "text-side-a-text", text: "A에" },
-  B: { box: "bg-side-b-soft", title: "text-side-b-text", text: "B에" },
-  NEITHER: { box: "bg-neither-soft", title: "", text: "둘 다 아니다에" },
+  A: { box: "bg-side-a-soft", text: "A에" },
+  B: { box: "bg-side-b-soft", text: "B에" },
+  NEITHER: { box: "bg-neither-soft", text: "둘 다 아니다에" },
 };
 
 function MyVote({ choice }: { choice: Choice }) {
   const style = myVoteStyles[choice];
 
   return (
-    <div className={`rounded-[13px] px-4 py-3.5 ${style.box}`}>
-      <p className={`leading-[27px] font-bold ${style.title}`}>
-        {style.text} 투표했어요
-      </p>
+    <div className={`rounded-[10px] border-2 border-ink px-4 py-3.5 ${style.box}`}>
+      <p className="leading-[27px] font-bold">{style.text} 투표했어요</p>
       <p className="text-sm leading-[22px]">투표는 바꿀 수 없어요.</p>
     </div>
   );
@@ -151,10 +149,10 @@ function PanelCard({
   const isOpen = concern.status === "OPEN";
 
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] border border-line bg-white px-[22px] py-6 shadow-card">
+    <section className="flex flex-col gap-3 rounded-[14px] border-3 border-ink bg-white px-[22px] py-6 shadow-card">
       <div className="flex justify-between gap-2 text-[15px] leading-6 font-bold">
         <span>{concern.voteCount}명 참여</span>
-        <span className={isOpen ? "text-stamp" : "text-ink-soft"}>
+        <span className="text-ink-soft">
           {isOpen ? getStatusText(concern, now) : "마감"}
         </span>
       </div>

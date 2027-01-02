@@ -1,5 +1,9 @@
 import { useState } from "react";
-import type { DraftOption } from "@/lib/draft";
+import {
+  isSameOption,
+  sameOptionError,
+  type DraftOption,
+} from "@/lib/draft";
 import { maxLengths, type Category } from "@/lib/types";
 import { Button } from "../button";
 import { CategoryChip, Chip } from "../chip";
@@ -52,18 +56,19 @@ export function ConfirmOptions({
   const [editing, setEditing] = useState<"A" | "B" | null>(null);
   // 수정해도 제목은 처음 그대로 둡니다.
   const [heading] = useState(() => getHeading(a, b));
+  const isSame = isSameOption(a.text, b.text);
 
   return (
     <>
       <PageTitle>{heading.title}</PageTitle>
       <p className="leading-[27px] text-ink-soft">{heading.description}</p>
 
-      <div className="flex items-center gap-3 rounded-2xl bg-surface px-5 py-4">
+      <div className="flex items-center gap-3 rounded-[14px] border-3 border-ink bg-surface px-5 py-4">
         <CategoryChip category={category} />
         <p className="leading-[27px] font-bold">{title}</p>
       </div>
 
-      <div className="grid gap-[18px] md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-2">
         <OptionCard
           side="A"
           option={a}
@@ -88,7 +93,11 @@ export function ConfirmOptions({
         />
       </div>
 
-      {error && <ErrorText>{error}</ErrorText>}
+      {isSame ? (
+        <ErrorText>{sameOptionError}</ErrorText>
+      ) : (
+        error && <ErrorText>{error}</ErrorText>
+      )}
       {isOpening && (
         <p role="status" className="leading-[27px] text-ink-soft">
           재판관들이 판결문을 쓰고 있어요. 30초쯤 걸릴 수 있어요.
@@ -97,7 +106,7 @@ export function ConfirmOptions({
       <div className="flex gap-2.5">
         <Button
           className="w-[180px]"
-          disabled={editing !== null || isOpening}
+          disabled={editing !== null || isOpening || isSame}
           onClick={onOpen}
         >
           {isOpening ? "여는 중" : "재판 열기"}
@@ -115,10 +124,7 @@ export function ConfirmOptions({
   );
 }
 
-const cardStyles = {
-  A: { box: "bg-side-a-soft", label: "text-side-a-text" },
-  B: { box: "bg-side-b-soft", label: "text-side-b-text" },
-};
+const cardColors = { A: "bg-side-a-soft", B: "bg-side-b-soft" };
 
 function OptionCard({
   side,
@@ -136,7 +142,6 @@ function OptionCard({
   onSave: (option: DraftOption) => void;
 }) {
   const [text, setText] = useState(option.text);
-  const style = cardStyles[side];
 
   function handleSave(event: React.FormEvent) {
     event.preventDefault();
@@ -148,16 +153,14 @@ function OptionCard({
 
   return (
     <section
-      className={`flex flex-col gap-3.5 rounded-[18px] px-6 py-[22px] ${style.box}`}
+      className={`flex flex-col gap-3.5 rounded-[14px] border-3 border-ink px-6 py-[22px] shadow-card ${cardColors[side]}`}
     >
       <div className="flex items-center justify-between">
-        <h2 className={`leading-[27px] font-bold ${style.label}`}>
-          선택지 {side}
-        </h2>
+        <h2 className="font-title text-[22px] leading-8">선택지 {side}</h2>
         {option.isFromAi ? (
           <Chip>AI 제안</Chip>
         ) : (
-          <Chip className="bg-white text-ink">직접 작성</Chip>
+          <Chip className="bg-white">직접 작성</Chip>
         )}
       </div>
 

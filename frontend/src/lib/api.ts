@@ -14,11 +14,15 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 
 // 기본은 브라우저 안의 가짜 서버(mock/server.ts)가 모든 요청에 답합니다.
 // .env.local에 VITE_USE_MOCK="false"를 적으면 아래 readyApis는 진짜 백엔드를 부릅니다.
-const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
+export const USE_MOCK = import.meta.env.VITE_USE_MOCK !== "false";
 
 // 백엔드에 만들어진 API입니다. 새로 생길 때마다 한 줄씩 더하고, 나머지는 가짜 서버가 답합니다.
 // 고민 조회, 투표, 댓글처럼 같은 고민을 다루는 API는 한꺼번에 더해야 번호가 어긋나지 않습니다.
-const readyApis = [/^GET \/api\/me$/, /^POST \/api\/auth\/logout$/];
+const readyApis = [
+  /^GET \/api\/me$/,
+  /^POST \/api\/auth\/logout$/,
+  /^POST \/api\/drafts(?:\/\d+\/(?:answer|publish))?$/,
+];
 
 const isReady = (method: string, path: string) =>
   !USE_MOCK && readyApis.some((api) => api.test(`${method} ${path}`));
@@ -41,36 +45,38 @@ async function request<T>(
   path: string,
   body?: object,
 ): Promise<T> {
-  let response: Response;
+  const real = isReady(method, path);
+  const signal = AbortSignal.timeout(path.startsWith("/api/drafts") ? 90_000 : 12_000);
   try {
-    if (isReady(method, path)) {
+    let response: Response;
+    if (real) {
       response = await fetch(`${API_URL}${path}`, {
-        method,
-        credentials: "include", // 로그인 쿠키를 함께 보냅니다.
+        method, signal, credentials: "include",
         headers: body && { "Content-Type": "application/json" },
         body: body && JSON.stringify(body),
       });
     } else {
-      const { mockFetch, setMockLogin } = await import("./mock/server");
-      // 로그인은 진짜 백엔드가 맡으므로, 가짜 서버에도 지금 로그인 상태를 알려 줍니다.
-      if (!USE_MOCK) setMockLogin((await getMe()).user !== null);
-      response = await mockFetch(method, path, body);
+      const { mockFetch } = await import("./mock/server");
+      const account = USE_MOCK ? undefined : (await getMe()).user;
+      response = await mockFetch(method, path, body, account);
     }
-  } catch {
+    if (!response.ok) {
+      const error = await response.json().catch(() => null);
+      if (response.status === 401 || error?.code === "LOGIN_REQUIRED") {
+        window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
+      }
+      throw new ApiError(error?.code ?? "UNKNOWN", error?.message ?? "요청을 처리하지 못했어요.");
+    }
+    return response.status === 204 ? (undefined as T) : await response.json();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (signal.aborted) {
+      throw new ApiError("TIMEOUT", path.endsWith("/publish")
+        ? "공개 결과를 확인하지 못했어요. 새로 접수하지 말고 같은 초안으로 다시 확인해 주세요."
+        : "응답 시간이 길어졌어요. 잠시 후 다시 시도해 주세요.");
+    }
     throw new ApiError("NETWORK", "연결하지 못했어요. 다시 시도해 주세요.");
   }
-
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    if (error?.code === "LOGIN_REQUIRED") {
-      window.dispatchEvent(new Event(LOGIN_REQUIRED_EVENT));
-    }
-    throw new ApiError(
-      error?.code ?? "UNKNOWN",
-      error?.message ?? "문제가 생겼어요. 다시 시도해 주세요.",
-    );
-  }
-  return response.status === 204 ? (undefined as T) : response.json();
 }
 
 // 로그인
@@ -144,7 +150,7 @@ export const publishDraft = (
 // 연결 확인은 가짜 서버를 쓰지 않고 언제나 진짜 백엔드를 부릅니다.
 export async function checkHealth() {
   // 백엔드 주소에 아직 /api가 붙지 않았으면 예전 주소로 확인합니다.
-  let response = await fetch(`${API_URL}/api/health`);
-  if (response.status === 404) response = await fetch(`${API_URL}/health`);
+  let response = await fetch(`${API_URL}/api/health`, { signal: AbortSignal.timeout(12_000) });
+  if (response.status === 404) response = await fetch(`${API_URL}/health`, { signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error(`연결 확인 실패 (${response.status})`);
 }
